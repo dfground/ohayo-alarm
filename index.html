@@ -82,7 +82,7 @@ input[type=time]{font-family:"M PLUS Rounded 1c",sans-serif;font-size:28px}
       <label class="field"><span>めざすタイム（これより早く止めたら金スタンプ）</span><select id="tgIn"><option value="60">1分</option><option value="120">2分</option><option value="180">3分</option><option value="300">5分</option><option value="600">10分</option></select></label>
     </div>
     <div class="card" id="bedCard">
-      <div class="field"><span>おやすみチェック</span><div class="row" style="margin:0"><button class="btn ghost" id="bedOn" aria-pressed="true"></button><button class="btn ghost" id="bedTest">ためしに鳴らす（よる）</button></div></div>
+      <div class="field"><span>おやすみチェック</span><div class="row" style="margin:0"><button class="btn ghost" id="bedTest">ためしに鳴らす（よる）</button></div></div>
       <label class="field"><span>ねる時間（この10分まえに鳴ります）</span><input type="time" id="btIn"></label>
       <div class="field"><span>チェックする曜日（つぎの日に学校や園がある夜）</span><div class="days" id="bdays"></div></div>
       <p class="sub" style="margin:0">ねる時間までに、ねるへやのQRをよみとれたら金のおつきさま。チェックするまで10分おきに鳴ります。</p>
@@ -259,7 +259,7 @@ const BED0={on:true,time:'20:30',days:[true,true,true,true,true,false,false],tar
 let S={name:'',time:'06:30',days:[false,true,true,true,true,true,false],target:180,code:'',bcode:'',pin:'0000',sound:'melody',bed:{...BED0},upd:0};
 let R=[];
 try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o){Object.assign(S,o.s||{});R=Array.isArray(o.r)?o.r:[]}}catch(e){}
-const fixS=()=>{S.bed=Object.assign({...BED0},S.bed||{});if(!Array.isArray(S.bed.days)||S.bed.days.length!==7)S.bed.days=[...BED0.days]};fixS();
+const fixS=()=>{S.bed=Object.assign({...BED0},S.bed||{},{on:true});if(!Array.isArray(S.bed.days)||S.bed.days.length!==7)S.bed.days=[...BED0.days]};fixS();
 const save=()=>{try{localStorage.setItem(K,JSON.stringify({s:S,r:R}))}catch(e){}};
 const pad2=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
@@ -302,15 +302,12 @@ $('#days').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)
 $('#bdays').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const d=[...S.bed.days];d[+b.dataset.i]=!d[+b.dataset.i];setB('days',d);fillForm()});
 function fillForm(){$('#tIn').value=S.time;$('#nameIn').value=S.name;$('#sndIn').value=S.sound;$('#tgIn').value=String(S.target);$('#pinIn').value=S.pin;
   $('#btIn').value=S.bed.time;
-  const on=$('#bedOn');on.setAttribute('aria-pressed',S.bed.on);on.textContent=S.bed.on?'つかう':'つかわない';
-  on.style.background=S.bed.on?'var(--sun)':'transparent';on.style.borderColor=S.bed.on?'var(--sun)':'';on.style.color=S.bed.on?'#3a2300':'';
   $('#days').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',S.days[+b.dataset.i]));
   $('#bdays').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',S.bed.days[+b.dataset.i]))}
 const onT=e=>{const v=e.target.value;if(v&&v!==S.time){setS('time',v);if(armed)nextAt=nextAlarm(new Date())}};
 $('#tIn').addEventListener('change',onT);$('#tIn').addEventListener('input',onT);
 const onBT=e=>{const v=e.target.value;if(v&&v!==S.bed.time){setB('time',v);if(eveOn)eveAt=bedInst()}};
 $('#btIn').addEventListener('change',onBT);$('#btIn').addEventListener('input',onBT);
-$('#bedOn').addEventListener('click',()=>{setB('on',!S.bed.on);fillForm()});
 $('#nameIn').addEventListener('input',e=>setS('name',e.target.value.trim()));
 $('#sndIn').addEventListener('change',e=>setS('sound',e.target.value));
 $('#tgIn').addEventListener('change',e=>setS('target',+e.target.value));
@@ -363,7 +360,7 @@ $('#armBtn').addEventListener('click',()=>{
   if(md_==='eve'||md_==='late'){eveAt=bedInst();eveOn=true;eveSlot=md_==='late'?slotOf(eveAt):-1;show('#eve',true);tick();if(md_==='late')openScan(bedScan)}
   else armNight();
   try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
-$('#skipBed').addEventListener('click',()=>{if(needQR('code','さきにあさのQRコードを登録してね'))return;unlock();wake();armNight()});
+$('#skipBed').addEventListener('click',async()=>{if(needQR('code','さきにあさのQRコードを登録してね'))return;if(!(await pinAsk('おやすみチェックなしにする')))return;unlock();wake();armNight()});
 $('#disarmBtn').addEventListener('click',async()=>{if(await pinAsk('おやすみモードをやめる')){armed=false;au.pause();show('#night',false);relWake()}});
 $('#eveCancel').addEventListener('click',async()=>{if(await pinAsk('まちうけをやめる')){eveOn=false;au.pause();show('#eve',false);relWake()}});
 $('#earlyBtn').addEventListener('click',()=>openScan(bedScan));
