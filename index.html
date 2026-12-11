@@ -94,6 +94,10 @@ input[type=time]{font-family:"M PLUS Rounded 1c",sans-serif;font-size:28px}
 #stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-bottom:18px}
 .stat{background:var(--navy);color:#fff;border-radius:20px;padding:16px 18px}
 .stat .v{font-size:clamp(30px,6vw,40px);line-height:1.1}.stat .l{font-size:14px;opacity:.85}
+.ti{display:flex;gap:12px;align-items:center;margin:8px 0}.ti img{width:56px;height:56px;border-radius:50%;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+.zukan{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;text-align:center;font-size:12px;line-height:1.35}
+.zukan img{width:100%;aspect-ratio:1;border-radius:50%;display:block;margin-bottom:4px}.zukan .lock img{filter:grayscale(1);opacity:.35}.zukan .lock{color:var(--sub)}
+@media(max-width:520px){.zukan{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .lvbar{height:10px;border-radius:9px;background:rgba(255,255,255,.2);margin-top:8px;overflow:hidden}.lvbar i{display:block;height:100%;background:var(--sun)}
 .rank{list-style:none;margin:0;padding:0}
 .rank li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px dashed var(--line)}
@@ -119,6 +123,9 @@ input[type=time]{font-family:"M PLUS Rounded 1c",sans-serif;font-size:28px}
 <section id="rec" class="band" style="padding-top:0"><div class="wrap">
   <h2 id="recTitle">きろく</h2>
   <div id="stats"></div>
+  <div class="card" style="margin-bottom:18px"><h3 style="margin:0 0 4px">しょうごうずかん</h3>
+    <div class="sub" style="margin-bottom:8px">あさ（金スタンプの数で増えるよ）</div><div class="zukan" id="zkW"></div>
+    <div class="sub" style="margin:14px 0 8px">よる（金のおつきさまの数で増えるよ）</div><div class="zukan" id="zkB"></div></div>
   <div class="grid2">
     <div class="card"><h3 style="margin:0 0 6px">あさのランキング</h3><div class="sub">鳴ってからQRで止めるまでのタイム（はやい順）</div><ol class="rank" id="rank"></ol></div>
     <div class="card"><h3 style="margin:0 0 6px">この7日間（よる）</h3><div class="sub">ねる時間までにチェックできたかどうか</div><div id="bweek"></div></div>
@@ -220,6 +227,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
   <button class="btn ghost" id="parentStop" style="min-height:44px;font-size:14px">おうちの人がとめる</button>
 </div>
 <div class="ov" id="result">
+  <img id="resImg" alt="" width="160" height="160" style="display:none;border-radius:50%;box-shadow:0 6px 0 rgba(0,0,0,.15)">
   <div id="resHead" style="font-size:24px;font-weight:900"></div>
   <div class="el num" id="resEl"></div>
   <div id="resBadges" class="row" style="justify-content:center"></div>
@@ -491,6 +499,7 @@ function streak(k){const b=bestByDay(k),days=k==='bed'?S.bed.days:S.days,d=new D
   for(let i=0;i<400;i++){if(days[d.getDay()]){const x=b[dkey(d)];if(x&&x.g===2)c++;else break}d.setDate(d.getDate()-1)}return c}
 const LVS={wake:[[0,'ねぼすけたまご'],[3,'めざめのひよこ'],[10,'あさのことり'],[20,'はやおきにわとり'],[40,'おひさまマスター'],[70,'あさのでんせつ']],
   bed:[[0,'よふかしこうもり'],[3,'ほしのみならい'],[10,'おつきさまのこ'],[20,'ぐっすりこぐま'],[40,'ゆめのたびびと'],[70,'よぞらのでんせつ']]};
+const timg=(k,i)=>'titles/'+k+'-'+(i+1)+'.jpg';
 function level(g,k){let i=0;LVS[k].forEach((l,j)=>{if(g>=l[0])i=j});return i}
 const ranked=k=>ofK(k).filter(r=>r.by==='qr').sort((a,b)=>a.sec-b.sec||a.start-b.start);
 const bedTxt=r=>r.diff!=null?diffTxt(r.diff):(r.sec===0?'はやね':ms(r.sec));
@@ -508,10 +517,13 @@ function render(){
     <h3 style="margin:0">${o.t}</h3><p class="sub" style="margin:4px 0 0">${o.w}</p><p style="margin:6px 0 0;font-weight:700">${S[k]?'登録ずみ':'まだありません'}</p>
     <div class="row"><button class="btn" data-a="gen" data-k="${k}">あたらしくつくる</button><button class="btn ghost" data-a="reg" data-k="${k}">手持ちのQRを登録</button><button class="btn ghost" data-a="big" data-k="${k}">大きく表示</button></div></div></div>`}).join('');
   const tile=(k,lab)=>{const g=gold(k),L=LVS[k],li=level(g,k),nx=L[li+1],pr=nx?Math.round((g-L[li][0])/(nx[0]-L[li][0])*100):100;
-    return `<div class="stat"><div class="l">${lab}</div><div class="v" style="font-size:24px;font-weight:900;margin:6px 0">${L[li][1]}</div><div class="lvbar"><i style="width:${pr}%"></i></div><div class="l" style="margin-top:4px">${nx?'あと'+(nx[0]-g)+'こで「'+nx[1]+'」':'さいこうランク！'}</div></div>`};
+    return `<div class="stat"><div class="l">${lab}</div><div class="ti"><img src="${timg(k,li)}" alt="" width="56" height="56" onerror="this.style.display='none'"><div class="v" style="font-size:22px;font-weight:900">${L[li][1]}</div></div><div class="lvbar"><i style="width:${pr}%"></i></div><div class="l" style="margin-top:4px">${nx?'あと'+(nx[0]-g)+'こで「'+nx[1]+'」':'さいこうランク！'}</div></div>`};
   $('#stats').innerHTML=tile('wake','あさのしょうごう')+tile('bed','よるのしょうごう')+`
     <div class="stat"><div class="l">あさ れんぞく金スタンプ</div><div class="v num">${streak('wake')}<small style="font-size:18px"> 日</small></div></div>
     <div class="stat"><div class="l">よる れんぞく金のおつきさま</div><div class="v num">${streak('bed')}<small style="font-size:18px"> 日</small></div></div>`;
+  const zk=k=>{const g=gold(k);return LVS[k].map((l,i)=>{const got=g>=l[0];
+    return `<div class="${got?'':'lock'}"><img src="${timg(k,i)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${got?l[1]:'あと'+(l[0]-g)+'こ'}</div>`}).join('')};
+  $('#zkW').innerHTML=zk('wake');$('#zkB').innerHTML=zk('bed');
   const tk=dkey(new Date());
   const rk=ranked('wake').slice(0,10);
   $('#rank').innerHTML=rk.length?rk.map((r,i)=>`<li class="${r.date===tk?'me':''}"><span class="medal num ${i<3?'m'+(i+1):''}">${i+1}</span><span>${md(r.date)}<br><span class="sub">${hm(r.start)}に鳴った</span></span><span class="t num">${ms(r.sec)}</span></li>`).join('')
@@ -539,7 +551,7 @@ let resKind='wake',resT=0;
 function showResult(rec,sec,before,kind){
   resKind=kind;const B=[],nm=S.name?S.name+'、':'',bed=kind==='bed';
   $('#resClose').textContent=bed&&rec?'おやすみなさい':'きろくをみる';
-  $('#resEl').textContent=bed&&rec?diffTxt(sec):ms(sec);$('#resBadges').innerHTML='';
+  $('#resEl').textContent=bed&&rec?diffTxt(sec):ms(sec);$('#resBadges').innerHTML='';$('#resImg').style.display='none';
   const open=()=>{show('#result',true);clearTimeout(resT);if(bed&&rec)resT=setTimeout(()=>show('#result',false),60000)};
   if(!rec){$('#resHead').textContent='テストおわり';$('#resMsg').textContent=bed?'よるのQRはちゃんとよみとれました。':'QRはちゃんとよみとれました。これで準備OK。';open();return}
   const nxt='あしたのアラームは '+whenTxt(nextAt)+'。';
@@ -553,6 +565,7 @@ function showResult(rec,sec,before,kind){
   $('#resBadges').innerHTML=B.map(b=>`<span class="badge">${esc(b)}</span>`).join('');
   const up=level(g,kind)>level(before,kind);
   let msg=up?(bed?'よる':'あさ')+'のしょうごうが「'+LVS[kind][level(g,kind)][1]+'」になったよ！':'';
+  if(up){const im=$('#resImg');im.onerror=()=>{im.style.display='none'};im.src=timg(kind,level(g,kind));im.style.display=''}
   if(bed)msg+=(msg?' ':'')+(ok?'':'あしたは '+hm(rec.start)+' までにチェックしよう。')+nxt+'おやすみなさい。';
   else{if(!msg)msg=ok?'めざすタイムより早い！このちょうしでいこう。':'おきられたね。あしたは '+jp(S.target)+' いないをめざそう！';
     const lb=R.filter(r=>isBed(r)&&r.at&&r.at<rec.start&&rec.start-r.at<16*3600e3).sort((a,b)=>b.at-a.at)[0];
