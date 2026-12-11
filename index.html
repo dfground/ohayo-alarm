@@ -490,8 +490,8 @@ const recOk=(k,r)=>r.by==='qr'&&(k==='bed'?bedOk(r):r.sec<=S.target);
 function bestByDay(k){const b={};ofK(k).forEach(r=>{const g=recOk(k,r)?2:r.by==='none'?0:1;if(!b[r.date]||g>b[r.date].g||(g===b[r.date].g&&r.sec<b[r.date].sec))b[r.date]={g,sec:r.sec,by:r.by}});return b}
 // 称号: 記録のある日だけを順に見る（記録のない日=おやすみの日は数えない）
 // 金の日が STEP[lvl] 日つづくと1つ上がる。金をのがした日（銀・おうちの人・チェックなし）は1つ下がる
-const LVS={wake:['ねぼすけたまご','めざめのひよこ','あさのことり','はやおきにわとり','おひさまマスター','あさのでんせつ'],
-  bed:['よふかしこうもり','ほしのみならい','おつきさまのこ','ぐっすりこぐま','ゆめのたびびと','よぞらのでんせつ']};
+const LVS={wake:['ねぼすけたまご','おめざめひよこ','ぴよぴよランナー','あさかぜことり','あさやけのはねっこ','きらきらフェニックス'],
+  bed:['よふかしこうさぎ','おねむうさぎ','すやすやドリーマー','ほしぞらうさぎ','つきあかりのみみっこ','ふわふわムーンラビット']};
 const STEP=[2,3,5,10,20];
 function titleState(k){const b=bestByDay(k);let lvl=0,pts=0,run=0;
   Object.keys(b).sort().forEach(d=>{if(b[d].g===2){run++;pts++;if(lvl<5&&pts>=STEP[lvl]){lvl++;pts=0}}else{run=0;pts=0;if(lvl>0)lvl--}});
