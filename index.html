@@ -497,14 +497,18 @@ const bedOk=r=>r.by!=='none'&&(r.diff!=null?r.diff<=0:r.sec<=S.bed.target);
 const diffTxt=d=>d==null?'-':d<=-60?Math.floor(-d/60)+'分まえ':d<=0?'まにあった':Math.ceil(d/60)+'分おくれ';
 const recOk=(k,r)=>r.by==='qr'&&(k==='bed'?bedOk(r):r.sec<=S.target);
 function bestByDay(k){const b={};ofK(k).forEach(r=>{const g=recOk(k,r)?2:r.by==='parent'?-1:r.by==='none'?0:1;if(!b[r.date]||g>b[r.date].g||(g===b[r.date].g&&r.sec<b[r.date].sec))b[r.date]={g,sec:r.sec,by:r.by}});return b}
-// 称号: 記録のある日だけを順に見る（記録のない日=おやすみの日は数えない）
-// 金の日が STEP[lvl] 日つづくと1つ上がる。金をのがした日（銀・おうちの人・チェックなし）は1つ下がる
+// 称号: 記録のある日だけを順に見る（記録のない日・おうちの人が止めた日は数えない）
+// 金の日ごとに1点。STEP[lvl] 点たまると1つ上がる。金をのがした日は点が増えないだけ
+// 金をのがした日が3回つづくと1つ下がり、たまっていた点は0にもどる
 const LVS={wake:['ねぼすけたまご','おめざめひよこ','ぴよぴよランナー','あさかぜことり','あさやけのはねっこ','きらきらフェニックス'],
   bed:['よふかしこうさぎ','おねむうさぎ','すやすやドリーマー','ほしぞらうさぎ','つきあかりのみみっこ','ふわふわムーンラビット']};
 const STEP=[2,3,5,10,20];
-function titleState(k){const b=bestByDay(k);let lvl=0,pts=0,run=0,max=0;
-  Object.keys(b).sort().forEach(d=>{if(b[d].g<0)return;if(b[d].g===2){run++;pts++;if(lvl<5&&pts>=STEP[lvl]){lvl++;pts=0;if(lvl>max)max=lvl}}else{run=0;pts=0;if(lvl>0)lvl--}});
-  return {lvl,pts,need:lvl<5?STEP[lvl]-pts:0,run,max}}
+const MISS_DOWN=3;
+function titleState(k){const b=bestByDay(k);let lvl=0,pts=0,run=0,max=0,miss=0;
+  Object.keys(b).sort().forEach(d=>{const g=b[d].g;if(g<0)return;
+    if(g===2){run++;miss=0;if(lvl<5){pts++;if(pts>=STEP[lvl]){lvl++;pts=0;if(lvl>max)max=lvl}}}
+    else{run=0;miss++;if(miss>=MISS_DOWN){if(lvl>0)lvl--;pts=0;miss=0}}});
+  return {lvl,pts,need:lvl<5?STEP[lvl]-pts:0,run,max,miss}}
 const streak=k=>titleState(k).run;
 const timg=(k,i)=>'titles/'+k+'-'+(i+1)+'.jpg';
 const ranked=k=>ofK(k).filter(r=>r.by==='qr').sort((a,b)=>a.sec-b.sec||a.start-b.start);
@@ -523,7 +527,7 @@ function render(){
     <h3 style="margin:0">${o.t}</h3><p class="sub" style="margin:4px 0 0">${o.w}</p><p style="margin:6px 0 0;font-weight:700">${S[k]?'登録ずみ':'まだありません'}</p>
     <div class="row"><button class="btn" data-a="gen" data-k="${k}">あたらしくつくる</button><button class="btn ghost" data-a="reg" data-k="${k}">手持ちのQRを登録</button><button class="btn ghost" data-a="big" data-k="${k}">大きく表示</button></div></div></div>`}).join('');
   const tile=(k,lab)=>{const T=titleState(k),L=LVS[k],li=T.lvl,pr=li<5?Math.round(T.pts/STEP[li]*100):100;
-    return `<div class="stat"><div class="l">${lab}</div><div class="ti"><img src="${timg(k,li)}" alt="" width="56" height="56" onerror="this.style.display='none'"><div class="v" style="font-size:22px;font-weight:900">${L[li]}</div></div><div class="lvbar"><i style="width:${pr}%"></i></div><div class="l" style="margin-top:4px">${li<5?'あと'+T.need+'日れんぞくで つぎのしょうごう':'さいこうランク！ このままキープしよう'}</div></div>`};
+    return `<div class="stat"><div class="l">${lab}</div><div class="ti"><img src="${timg(k,li)}" alt="" width="56" height="56" onerror="this.style.display='none'"><div class="v" style="font-size:22px;font-weight:900">${L[li]}</div></div><div class="lvbar"><i style="width:${pr}%"></i></div><div class="l" style="margin-top:4px">${li<5?'あと'+T.need+'日 金をとると つぎのしょうごう':'さいこうランク！ このままキープしよう'}${li>0&&T.miss===MISS_DOWN-1?'<br><b style="color:var(--sun)">あと1回のがすと 1つさがるよ</b>':''}</div></div>`};
   $('#stats').innerHTML=tile('wake','あさのしょうごう')+tile('bed','よるのしょうごう')+`
     <div class="stat"><div class="l">あさ れんぞく金スタンプ</div><div class="v num">${streak('wake')}<small style="font-size:18px"> 日</small></div></div>
     <div class="stat"><div class="l">よる れんぞく金のおつきさま</div><div class="v num">${streak('bed')}<small style="font-size:18px"> 日</small></div></div>`;
@@ -572,9 +576,9 @@ function showResult(rec,sec,before,kind){
   B.push(bed?(ok?'金のおつきさま':'銀のおつきさま'):(ok?'金スタンプ':'銀スタンプ'));
   const st=streak(kind);if(st>=2)B.push(st+'日れんぞく');
   $('#resBadges').innerHTML=B.map(b=>`<span class="badge">${esc(b)}</span>`).join('');
-  const up=lv>before,down=lv<before;
+  const up=lv>before,down=lv<before,TS=titleState(kind),warn=!ok&&!down&&lv>0&&TS.miss===MISS_DOWN-1;
   const R0=R;R=R.filter(x=>x.id!==rec.id);const mb=titleState(kind).max;R=R0;const fresh=up&&lv>mb;
-  let msg=up?(bed?'よる':'あさ')+'のしょうごうが「'+LVS[kind][lv]+'」になったよ！'+(fresh?' ずかんに あたらしい しょうごうが ふえたよ！':''):down?(bed?'よる':'あさ')+'のしょうごうが「'+LVS[kind][lv]+'」にもどっちゃった。またれんぞくで とりもどそう！':'';
+  let msg=up?(bed?'よる':'あさ')+'のしょうごうが「'+LVS[kind][lv]+'」になったよ！'+(fresh?' ずかんに あたらしい しょうごうが ふえたよ！':''):down?(bed?'よる':'あさ')+'のしょうごうが「'+LVS[kind][lv]+'」にもどっちゃった。また金をあつめて とりもどそう！':warn?'あと1回のがすと しょうごうが1つさがっちゃう。つぎはがんばろう！':'';
   if(up){const im=$('#resImg');im.onerror=()=>{im.style.display='none'};im.src=timg(kind,lv);im.style.display=''}
   if(bed)msg+=(msg?' ':'')+(ok?'':'あしたは '+hm(rec.start)+' までにチェックしよう。')+nxt+'おやすみなさい。';
   else{if(!msg)msg=ok?'めざすタイムより早い！このちょうしでいこう。':'おきられたね。あしたは '+jp(S.target)+' いないをめざそう！';
