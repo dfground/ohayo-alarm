@@ -83,9 +83,9 @@ input[type=time]{font-family:"M PLUS Rounded 1c",sans-serif;font-size:28px}
     </div>
     <div class="card" id="bedCard">
       <div class="field"><span>おやすみチェック</span><div class="row" style="margin:0"><button class="btn ghost" id="bedOn" aria-pressed="true"></button><button class="btn ghost" id="bedTest">ためしに鳴らす（よる）</button></div></div>
-      <label class="field"><span>ねる時間（おやすみアラームが鳴る）</span><input type="time" id="btIn"></label>
+      <label class="field"><span>ねる時間（この10分まえに鳴ります）</span><input type="time" id="btIn"></label>
       <div class="field"><span>チェックする曜日（つぎの日に学校や園がある夜）</span><div class="days" id="bdays"></div></div>
-      <label class="field"><span>めざすタイム（鳴ってから、ねるへやのQRをよみとるまで）</span><select id="btgIn"><option value="180">3分</option><option value="300">5分</option><option value="600">10分</option><option value="900">15分</option><option value="1800">30分</option></select></label>
+      <p class="sub" style="margin:0">ねる時間までに、ねるへやのQRをよみとれたら金のおつきさま。チェックするまで10分おきに鳴ります。</p>
     </div>
   </div>
 </div></section>
@@ -113,13 +113,15 @@ input[type=time]{font-family:"M PLUS Rounded 1c",sans-serif;font-size:28px}
 .calhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .calhead button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:transparent;cursor:pointer;font-weight:900}
 .empty{color:var(--sub);padding:18px 4px}
+.bw{display:grid;grid-template-columns:76px 30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.bw svg{width:26px;height:26px}.bw .ok{font-weight:900;white-space:nowrap}
 </style>
 <section id="rec" class="band" style="padding-top:0"><div class="wrap">
   <h2 id="recTitle">きろく</h2>
   <div id="stats"></div>
   <div class="grid2">
     <div class="card"><h3 style="margin:0 0 6px">あさのランキング</h3><div class="sub">鳴ってからQRで止めるまでのタイム（はやい順）</div><ol class="rank" id="rank"></ol></div>
-    <div class="card"><h3 style="margin:0 0 6px">おやすみランキング</h3><div class="sub">おやすみアラームが鳴ってから、ねるへやのQRをよみとるまで。鳴るまえにチェックしたら「はやね」</div><ol class="rank" id="brank"></ol></div>
+    <div class="card"><h3 style="margin:0 0 6px">この7日間（よる）</h3><div class="sub">ねる時間までにチェックできたかどうか</div><div id="bweek"></div></div>
     <div class="card"><h3 style="margin:0 0 6px">この7日間（あさ）</h3><div class="sub">赤い線がめざすタイム</div><div id="week"></div></div>
   </div>
   <div class="card" style="margin-top:18px">
@@ -203,8 +205,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
   <div>おやすみアラームをまっています</div>
   <div class="num" id="eNow">--:--</div>
   <div id="eNext" style="font-size:20px;font-weight:700"></div>
-  <button class="btn go" id="earlyBtn">いま おやすみチェックする</button>
-  <div class="sub" style="color:#6f6a98">鳴るまえにチェックすると「はやね」になるよ</div>
+  <button class="btn go" id="earlyBtn">おやすみチェックする</button>
+  <div class="sub" style="color:#6f6a98">ねる時間までにチェックできたら金のおつきさま</div>
   <button class="btn ghost" id="eveCancel" style="margin-top:24px;min-height:44px;font-size:14px">まちうけをやめる</button>
 </div>
 <div class="ov" id="ring">
@@ -299,7 +301,7 @@ chips($('#days'));chips($('#bdays'));
 $('#days').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const d=[...S.days];d[+b.dataset.i]=!d[+b.dataset.i];setS('days',d);fillForm()});
 $('#bdays').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const d=[...S.bed.days];d[+b.dataset.i]=!d[+b.dataset.i];setB('days',d);fillForm()});
 function fillForm(){$('#tIn').value=S.time;$('#nameIn').value=S.name;$('#sndIn').value=S.sound;$('#tgIn').value=String(S.target);$('#pinIn').value=S.pin;
-  $('#btIn').value=S.bed.time;$('#btgIn').value=String(S.bed.target);
+  $('#btIn').value=S.bed.time;
   const on=$('#bedOn');on.setAttribute('aria-pressed',S.bed.on);on.textContent=S.bed.on?'つかう':'つかわない';
   on.style.background=S.bed.on?'var(--sun)':'transparent';on.style.borderColor=S.bed.on?'var(--sun)':'';on.style.color=S.bed.on?'#3a2300':'';
   $('#days').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',S.days[+b.dataset.i]));
@@ -309,7 +311,6 @@ $('#tIn').addEventListener('change',onT);$('#tIn').addEventListener('input',onT)
 const onBT=e=>{const v=e.target.value;if(v&&v!==S.bed.time){setB('time',v);if(eveOn)eveAt=bedInst()}};
 $('#btIn').addEventListener('change',onBT);$('#btIn').addEventListener('input',onBT);
 $('#bedOn').addEventListener('click',()=>{setB('on',!S.bed.on);fillForm()});
-$('#btgIn').addEventListener('change',e=>setB('target',+e.target.value));
 $('#nameIn').addEventListener('input',e=>setS('name',e.target.value.trim()));
 $('#sndIn').addEventListener('change',e=>setS('sound',e.target.value));
 $('#tgIn').addEventListener('change',e=>setS('target',+e.target.value));
@@ -337,7 +338,9 @@ const relWake=()=>{try{wl&&wl.release()}catch(e){}wl=null};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(armed||eveOn||ringing))wake()});
 
 // schedule
-let armed=false,nextAt=null,eveOn=false,eveAt=null,ringing=null,ringTick=null;
+let armed=false,nextAt=null,eveOn=false,eveAt=null,eveSlot=-1,ringing=null,ringTick=null;
+const PRE=600e3,EVERY=600e3,RINGLEN=60e3;
+const slotOf=(t,now=Date.now())=>now<t-PRE?-1:Math.floor((now-(t-PRE))/EVERY);
 function nextAlarm(from){const[h,m]=S.time.split(':').map(Number);for(let i=0;i<8;i++){const d=new Date(from);d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d>from&&(i===0||S.days[d.getDay()]))return d.getTime()}return null}
 // tonight's bedtime: the bedtime instance within 12h of now, on a chosen day
 function bedInst(now=new Date()){if(!S.bed.on)return null;const[h,m]=S.bed.time.split(':').map(Number);const d=new Date(now);d.setHours(h,m,0,0);
@@ -357,8 +360,7 @@ $('#armBtn').addEventListener('click',()=>{
   const md_=mode();
   if(md_!=='night'&&needQR('bcode','さきによるのQRコードを登録してね'))return;
   unlock();wake();
-  if(md_==='eve'){eveAt=bedInst();eveOn=true;show('#eve',true);tick()}
-  else if(md_==='late'){eveAt=bedInst();openScan(bedScan)}
+  if(md_==='eve'||md_==='late'){eveAt=bedInst();eveOn=true;eveSlot=md_==='late'?slotOf(eveAt):-1;show('#eve',true);tick();if(md_==='late')openScan(bedScan)}
   else armNight();
   try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
 $('#skipBed').addEventListener('click',()=>{if(needQR('code','さきにあさのQRコードを登録してね'))return;unlock();wake();armNight()});
@@ -372,14 +374,20 @@ function tick(){const n=new Date(),t=n.getHours()+':'+pad2(n.getMinutes());
   $('#today').textContent=(n.getMonth()+1)+'月'+n.getDate()+'日('+WD[n.getDay()]+')';
   const nx=armed?nextAt:nextAlarm(n);$('#nextTxt').textContent=whenTxt(nx);
   $('#nNext').textContent='アラーム '+whenTxt(nextAt);$('#nWake').textContent=wl?'画面はつけたままにします':'画面が消えないように設定してね';
-  $('#eNext').textContent='おやすみアラーム '+whenTxt(eveAt);
+  $('#eNext').textContent=eveAt?'ねる時間 '+hm(eveAt)+'（'+hm(eveAt-PRE)+'に鳴ります）':'';
   const m=mode(),bt=bedInst();
   $('#armBtn').textContent=m==='eve'?'おやすみアラームをセット':m==='late'?'おやすみチェック':'おやすみモードにする';
   $('#skipBed').style.display=m==='night'?'none':'';
-  $('#heroNote').textContent=m==='eve'?'夕方に押して、画面をつけたまま充電器へ。'+hm(bt)+'に鳴ったら、ねるへやのQRをよみとろう。そのまま朝のアラームがセットされます。'
+  $('#heroNote').textContent=m==='eve'?'夕方に押して、画面をつけたまま充電器へ。ねる時間は'+hm(bt)+'。その10分まえに鳴るので、ねる時間までにねるへやのQRをよみとろう。チェックするまで10分おきに鳴ります。そのまま朝のアラームもセットされます。'
     :m==='late'?'おやすみの時間をすぎたよ。ねるへやのQRをよみとろう。そのまま朝のアラームがセットされます。'
     :'ねるまえに押して、画面をつけたまま充電器へ。鳴ったら、はってあるQRをとりにいこう。';
-  if(eveOn&&eveAt&&!ringing&&Date.now()>=eveAt)ring('bed',false);
+  if(eveOn&&eveAt){const k=slotOf(eveAt);
+    if(Date.now()-eveAt>4*3600e3){eveOn=false;show('#eve',false);if(!ringing)armNight()}
+    else if(k>eveSlot&&!ringing){eveSlot=k;ring('bed',false)}}
+  if(ringing&&ringing.kind==='bed'){const ev=ringing.test?null:eveAt;
+    if(ev){const d=Math.round((Date.now()-ev)/1000);$('#ringEl').textContent=d<0?'あと '+ms(-d):ms(d)+' すぎてるよ';
+      $('#ringName').textContent=(S.name?S.name+'、':'')+(d<0?'そろそろねるじかんだよ':'ねるじかんだよ！')}
+    if(!ringing.test&&Date.now()-ringing.start>RINGLEN){silence();ringing=null;au.src=silent;au.play().catch(()=>{});show('#eve',eveOn)}}
   if(armed&&nextAt&&!ringing&&Date.now()>=nextAt){if(Date.now()-nextAt<3*3600e3)ring('wake',false);else nextAt=nextAlarm(n)}}
 setInterval(tick,1000);
 
@@ -390,7 +398,8 @@ function ring(kind,test){ringing={start:Date.now(),test,kind};const bed=kind==='
   $('#ringHint').textContent=bed?'ねるへやのQRコードをよみとろう':'はってあるQRコードをとりにいこう';
   $('#ringMsg').textContent=test?'テストだよ。きろくには入りません':'';
   au.src=snd(bed?'night':S.sound);au.volume=bed?.3:.35;au.play().catch(()=>{$('#ringMsg').textContent='画面をタップすると音が鳴ります'});
-  clearInterval(ringTick);ringTick=setInterval(()=>{const s=Math.floor((Date.now()-ringing.start)/1000);$('#ringEl').textContent=ms(s);
+  if(bed)$('#ringEl').textContent='';
+  clearInterval(ringTick);ringTick=setInterval(()=>{if(!ringing)return;const s=Math.floor((Date.now()-ringing.start)/1000);if(!bed)$('#ringEl').textContent=ms(s);
     au.volume=bed?Math.min(.6,.3+s/120):Math.min(1,.35+s/40);if(au.paused)au.play().catch(()=>{});
     if(!bed&&navigator.vibrate&&s%2===0)navigator.vibrate(600)},500)}
 $('#ring').addEventListener('click',()=>{if(ringing&&au.paused)au.play().catch(()=>{})});
@@ -398,17 +407,16 @@ function silence(){clearInterval(ringTick);au.pause();au.src=silent;show('#ring'
 function stopRing(by){const r=ringing;if(!r)return;silence();ringing=null;armed=false;relWake();
   const sec=Math.max(1,Math.round((Date.now()-r.start)/1000));
   if(r.test){showResult(null,sec,0,'wake');return}
-  const before=goldAll();const rec={id:'r'+r.start,date:dkey(new Date(r.start)),start:r.start,sec,by};
+  const before=gold('wake');const rec={id:'r'+r.start,date:dkey(new Date(r.start)),start:r.start,sec,by};
   R.push(rec);save();push(rec.id,{kind:'rec',...rec});render();showResult(rec,sec,before,'wake')}
 function finishBed(by){const r=ringing,now=Date.now();
   if(r&&r.test){silence();ringing=null;au.src=silent;au.play().catch(()=>{});showResult(null,Math.round((now-r.start)/1000),0,'bed');return}
-  const t=eveAt||bedInst()||now;
-  let sec,start;if(r){sec=Math.max(1,Math.round((now-r.start)/1000));start=r.start}else{sec=Math.max(0,Math.round((now-t)/1000));start=t}
+  const t=eveAt||bedInst()||now,diff=Math.round((now-t)/1000);
   if(r){silence();ringing=null}
   eveOn=false;show('#eve',false);
-  const before=goldAll();const rec={id:'b'+now,type:'bed',date:dkey(new Date(t)),start,at:now,sec,by};
+  const before=gold('bed');const rec={id:'b'+now,type:'bed',date:dkey(new Date(t)),start:t,at:now,diff,by};
   R.push(rec);save();push(rec.id,{kind:'rec',...rec});
-  au.src=silent;au.play().catch(()=>{});armNight();render();showResult(rec,sec,before,'bed')}
+  au.src=silent;au.play().catch(()=>{});armNight();render();showResult(rec,diff,before,'bed')}
 const bedScan=v=>{if(v!==S.bcode){smsg('ちがうQRだよ。ねるへやのQRをさがそう');return}closeScan();finishBed('qr')};
 $('#parentStop').addEventListener('click',async e=>{e.stopPropagation();if(!ringing)return;
   if(await pinAsk('おうちの人がとめる')){if(ringing&&ringing.kind==='bed')finishBed('parent');else stopRing('parent')}});
@@ -475,18 +483,20 @@ function pinAsk(title){return new Promise(ok=>{let v='';$('#pinT').textContent=t
 
 // stats (kind: 'wake' | 'bed')
 const ofK=k=>R.filter(r=>k==='bed'?isBed(r):!isBed(r));
-const tgt=k=>k==='bed'?S.bed.target:S.target;
-function bestByDay(k){const b={};ofK(k).forEach(r=>{const g=r.by==='qr'&&r.sec<=tgt(k)?2:1;if(!b[r.date]||g>b[r.date].g||(g===b[r.date].g&&r.sec<b[r.date].sec))b[r.date]={g,sec:r.sec,by:r.by}});return b}
+const bedOk=r=>r.diff!=null?r.diff<=0:r.sec<=S.bed.target;
+const diffTxt=d=>d==null?'-':d<=-60?Math.floor(-d/60)+'分まえ':d<=0?'まにあった':Math.ceil(d/60)+'分おくれ';
+const recOk=(k,r)=>r.by==='qr'&&(k==='bed'?bedOk(r):r.sec<=S.target);
+function bestByDay(k){const b={};ofK(k).forEach(r=>{const g=recOk(k,r)?2:1;if(!b[r.date]||g>b[r.date].g||(g===b[r.date].g&&r.sec<b[r.date].sec))b[r.date]={g,sec:r.sec,by:r.by}});return b}
 const gold=k=>Object.values(bestByDay(k)).filter(x=>x.g===2).length;
-const goldAll=()=>gold('wake')+gold('bed');
 function streak(k){const b=bestByDay(k),days=k==='bed'?S.bed.days:S.days,d=new Date();let c=0;
   if(k==='bed'){const t=bedInst();if(t){const x=new Date(t);if(!bedDone(t)){x.setDate(x.getDate()-1)}d.setTime(x.getTime())}else if(new Date().getHours()<12)d.setDate(d.getDate()-1)}
   else if(days[d.getDay()]&&!b[dkey(d)])d.setDate(d.getDate()-1);
   for(let i=0;i<400;i++){if(days[d.getDay()]){const x=b[dkey(d)];if(x&&x.g===2)c++;else break}d.setDate(d.getDate()-1)}return c}
-const LV=[[0,'ねぼすけたまご'],[3,'めざめのひよこ'],[10,'あさのことり'],[20,'はやおきにわとり'],[40,'おひさまマスター'],[70,'あさのでんせつ']];
-function level(g){let i=0;LV.forEach((l,j)=>{if(g>=l[0])i=j});return i}
+const LVS={wake:[[0,'ねぼすけたまご'],[3,'めざめのひよこ'],[10,'あさのことり'],[20,'はやおきにわとり'],[40,'おひさまマスター'],[70,'あさのでんせつ']],
+  bed:[[0,'よふかしこうもり'],[3,'ほしのみならい'],[10,'おつきさまのこ'],[20,'ぐっすりこぐま'],[40,'ゆめのたびびと'],[70,'よぞらのでんせつ']]};
+function level(g,k){let i=0;LVS[k].forEach((l,j)=>{if(g>=l[0])i=j});return i}
 const ranked=k=>ofK(k).filter(r=>r.by==='qr').sort((a,b)=>a.sec-b.sec||a.start-b.start);
-const bedTime=s=>s===0?'はやね':ms(s);
+const bedTxt=r=>r.diff!=null?diffTxt(r.diff):(r.sec===0?'はやね':ms(r.sec));
 
 let calM=new Date();calM.setDate(1);
 $('#prevM').addEventListener('click',()=>{calM.setMonth(calM.getMonth()-1);render()});
@@ -500,22 +510,20 @@ function render(){
   $('#qrCards').innerHTML=Object.entries(QK).map(([k,o])=>{const sv=qrSvg(k);return `<div class="card qrc"><div class="qri">${sv||'まだ登録されていません'}</div><div>
     <h3 style="margin:0">${o.t}</h3><p class="sub" style="margin:4px 0 0">${o.w}</p><p style="margin:6px 0 0;font-weight:700">${S[k]?'登録ずみ':'まだありません'}</p>
     <div class="row"><button class="btn" data-a="gen" data-k="${k}">あたらしくつくる</button><button class="btn ghost" data-a="reg" data-k="${k}">手持ちのQRを登録</button><button class="btn ghost" data-a="big" data-k="${k}">大きく表示</button></div></div></div>`}).join('');
-  const g=goldAll(),li=level(g),nx=LV[li+1];
-  const pr=nx?Math.round((g-LV[li][0])/(nx[0]-LV[li][0])*100):100;
-  $('#stats').innerHTML=`
-    <div class="stat"><div class="l">しょうごう</div><div class="v" style="font-size:24px;font-weight:900;margin:6px 0">${LV[li][1]}</div><div class="lvbar"><i style="width:${pr}%"></i></div><div class="l" style="margin-top:4px">${nx?'あと'+(nx[0]-g)+'こで「'+nx[1]+'」':'さいこうランク！'}</div></div>
+  const tile=(k,lab)=>{const g=gold(k),L=LVS[k],li=level(g,k),nx=L[li+1],pr=nx?Math.round((g-L[li][0])/(nx[0]-L[li][0])*100):100;
+    return `<div class="stat"><div class="l">${lab}</div><div class="v" style="font-size:24px;font-weight:900;margin:6px 0">${L[li][1]}</div><div class="lvbar"><i style="width:${pr}%"></i></div><div class="l" style="margin-top:4px">${nx?'あと'+(nx[0]-g)+'こで「'+nx[1]+'」':'さいこうランク！'}</div></div>`};
+  $('#stats').innerHTML=tile('wake','あさのしょうごう')+tile('bed','よるのしょうごう')+`
     <div class="stat"><div class="l">あさ れんぞく金スタンプ</div><div class="v num">${streak('wake')}<small style="font-size:18px"> 日</small></div></div>
-    <div class="stat"><div class="l">よる れんぞく金スタンプ</div><div class="v num">${streak('bed')}<small style="font-size:18px"> 日</small></div></div>
-    <div class="stat"><div class="l">金スタンプ（あさ+よる）</div><div class="v num">${g}<small style="font-size:18px"> こ</small></div></div>`;
+    <div class="stat"><div class="l">よる れんぞく金のおつきさま</div><div class="v num">${streak('bed')}<small style="font-size:18px"> 日</small></div></div>`;
   const tk=dkey(new Date());
   const rk=ranked('wake').slice(0,10);
   $('#rank').innerHTML=rk.length?rk.map((r,i)=>`<li class="${r.date===tk?'me':''}"><span class="medal num ${i<3?'m'+(i+1):''}">${i+1}</span><span>${md(r.date)}<br><span class="sub">${hm(r.start)}に鳴った</span></span><span class="t num">${ms(r.sec)}</span></li>`).join('')
     :'<li class="empty" style="display:block">まだきろくがありません。あしたの朝、さいしょのきろくをつくろう！</li>';
-  const bk=ranked('bed').slice(0,10),bt=bedInst(),bkey=bt?dkey(new Date(bt)):'';
-  $('#brank').innerHTML=bk.length?bk.map((r,i)=>`<li class="${r.date===bkey||r.date===tk?'me':''}"><span class="medal num ${i<3?'m'+(i+1):''}">${i+1}</span><span>${md(r.date)}<br><span class="sub">${hm(r.at||r.start)}にチェック</span></span><span class="t num">${bedTime(r.sec)}</span></li>`).join('')
-    :'<li class="empty" style="display:block">まだきろくがありません。こんやの おやすみチェックから はじめよう！</li>';
   const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return dkey(d)});
   const by=bestByDay('wake'),bb=bestByDay('bed'),mx=Math.max(S.target*1.5,...days.map(k=>by[k]?by[k].sec:0));
+  $('#bweek').innerHTML=days.map(k=>{const r=ofK('bed').filter(x=>x.date===k).sort((x,y)=>(recOk('bed',y)-recOk('bed',x))||(x.at-y.at))[0];
+    if(!r)return `<div class="bw"><span>${md(k)}</span><span></span><span class="sub">-</span><span></span></div>`;const ok=recOk('bed',r);
+    return `<div class="bw"><span>${md(k)}</span>${moonIcon(col(ok?2:1)).replace('class="mo" ','')}<span>${hm(r.at||r.start)}にチェック${r.by==='parent'?'（おうち）':''}</span><span class="ok" style="color:${ok?'inherit':'var(--sub)'}">${bedTxt(r)}</span></div>`}).join('');
   $('#week').innerHTML=days.map(k=>{const x=by[k];return `<div class="wk"><span>${md(k)}</span><span class="tr">${x?`<i style="width:${Math.max(3,x.sec/mx*100)}%;background:${col(x.g)}"></i>`:''}<b class="tg" style="left:${S.target/mx*100}%"></b></span><span class="s num">${x?(x.by==='parent'?'おうち':ms(x.sec)):'-'}</span></div>`}).join('');
   const y=calM.getFullYear(),m=calM.getMonth(),f=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
   $('#calT').textContent=y+'年'+(m+1)+'月';
@@ -523,7 +531,7 @@ function render(){
   for(let d=1;d<=n;d++){const k=y+'-'+pad2(m+1)+'-'+pad2(d),x=by[k],z=bb[k];h+=`<div class="d ${k===tk?'today':''}"><span>${d}</span>${x?sunIcon(col(x.g)):''}${z?moonIcon(col(z.g)):''}</div>`}
   $('#cal').innerHTML=h;
   const hs=R.slice().sort((a,b)=>(b.at||b.start)-(a.at||a.start));
-  $('#hist').innerHTML=hs.length?hs.map(r=>`<tr><td>${md(r.date)}</td><td>${isBed(r)?'よる':'あさ'}</td><td class="num">${hm(r.at||r.start)}</td><td class="r num">${isBed(r)?bedTime(r.sec):ms(r.sec)}</td><td>${r.by==='qr'?'QR':'おうちの人'}</td><td class="r"><button class="x" data-id="${esc(r.id)}" aria-label="けす">けす</button></td></tr>`).join('')
+  $('#hist').innerHTML=hs.length?hs.map(r=>`<tr><td>${md(r.date)}</td><td>${isBed(r)?'よる':'あさ'}</td><td class="num">${hm(r.at||r.start)}</td><td class="r num">${isBed(r)?bedTxt(r):ms(r.sec)}</td><td>${r.by==='qr'?'QR':'おうちの人'}</td><td class="r"><button class="x" data-id="${esc(r.id)}" aria-label="けす">けす</button></td></tr>`).join('')
     :'<tr><td colspan="6" class="empty">まだきろくがありません</td></tr>';
   tick()}
 $('#hist').addEventListener('click',async e=>{const b=e.target.closest('.x');if(!b)return;const r=R.find(x=>x.id===b.dataset.id);if(!r)return;
@@ -534,26 +542,25 @@ let resKind='wake',resT=0;
 function showResult(rec,sec,before,kind){
   resKind=kind;const B=[],nm=S.name?S.name+'、':'',bed=kind==='bed';
   $('#resClose').textContent=bed&&rec?'おやすみなさい':'きろくをみる';
-  $('#resEl').textContent=bed&&rec?bedTime(sec):ms(sec);$('#resBadges').innerHTML='';
+  $('#resEl').textContent=bed&&rec?diffTxt(sec):ms(sec);$('#resBadges').innerHTML='';
   const open=()=>{show('#result',true);clearTimeout(resT);if(bed&&rec)resT=setTimeout(()=>show('#result',false),60000)};
   if(!rec){$('#resHead').textContent='テストおわり';$('#resMsg').textContent=bed?'よるのQRはちゃんとよみとれました。':'QRはちゃんとよみとれました。これで準備OK。';open();return}
   const nxt='あしたのアラームは '+whenTxt(nextAt)+'。';
   if(rec.by==='parent'){$('#resHead').textContent='おうちの人がとめました';$('#resMsg').textContent=(bed?nxt:'')+'きょうは銀スタンプ。つぎはじぶんでQRをよみとってみよう！';open();return}
-  const rk=ranked(kind),pos=rk.findIndex(r=>r.id===rec.id)+1,g=goldAll(),ok=sec<=tgt(kind);
-  if(bed)$('#resHead').textContent=nm+(sec===0?'はやねできた！':'おやすみチェックできた！');
+  const rk=ranked(kind),pos=rk.findIndex(r=>r.id===rec.id)+1,g=gold(kind),ok=recOk(kind,rec);
+  if(bed)$('#resHead').textContent=nm+(ok?'ねる時間にまにあった！':'おやすみチェックできた！');
   else $('#resHead').textContent=nm+jp(sec)+'でおきられた！';
-  if(pos===1&&rk.length>1&&!(bed&&sec===0&&rk[1].sec===0))B.push('しんきろく！');
-  B.push('ランキング '+pos+'い / '+rk.length+'かい');
+  if(!bed){if(pos===1&&rk.length>1)B.push('しんきろく！');B.push('ランキング '+pos+'い / '+rk.length+'かい')}
   B.push(bed?(ok?'金のおつきさま':'銀のおつきさま'):(ok?'金スタンプ':'銀スタンプ'));
   const st=streak(kind);if(st>=2)B.push(st+'日れんぞく');
   $('#resBadges').innerHTML=B.map(b=>`<span class="badge">${esc(b)}</span>`).join('');
-  const up=level(g)>level(before);
-  let msg=up?'しょうごうが「'+LV[level(g)][1]+'」になったよ！':'';
-  if(bed)msg+=(msg?' ':'')+nxt+'おやすみなさい。';
+  const up=level(g,kind)>level(before,kind);
+  let msg=up?(bed?'よる':'あさ')+'のしょうごうが「'+LVS[kind][level(g,kind)][1]+'」になったよ！':'';
+  if(bed)msg+=(msg?' ':'')+(ok?'':'あしたは '+hm(rec.start)+' までにチェックしよう。')+nxt+'おやすみなさい。';
   else{if(!msg)msg=ok?'めざすタイムより早い！このちょうしでいこう。':'おきられたね。あしたは '+jp(S.target)+' いないをめざそう！';
     const lb=R.filter(r=>isBed(r)&&r.at&&r.at<rec.start&&rec.start-r.at<16*3600e3).sort((a,b)=>b.at-a.at)[0];
     if(lb){const mi=Math.round((rec.start-lb.at)/60000);msg+=' ねていた時間は'+Math.floor(mi/60)+'じかん'+(mi%60)+'ふん。'}}
-  $('#resMsg').textContent=msg;open();if(ok||up||pos===1)confetti()}
+  $('#resMsg').textContent=msg;open();if(ok||up||(!bed&&pos===1))confetti()}
 $('#resClose').addEventListener('click',()=>{clearTimeout(resT);show('#result',false);if(!(resKind==='bed'&&armed))location.hash='rec'});
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('#conf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
   const cols=['#ffad3b','#e8483b','#f2b705','#26285a','#7cc6ff'],P=Array.from({length:120},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,v:2+Math.random()*3,r:Math.random()*6,s:5+Math.random()*6,c:cols[Math.floor(Math.random()*5)]}));
