@@ -94,6 +94,11 @@ input[type=time]{font-family:"M PLUS Rounded 1c",sans-serif;font-size:28px}
 #stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-bottom:18px}
 .stat{background:var(--navy);color:#fff;border-radius:20px;padding:16px 18px}
 .stat .v{font-size:clamp(30px,6vw,40px);line-height:1.1}.stat .l{font-size:14px;opacity:.85}
+.zukan{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;text-align:center;font-size:12px;line-height:1.35}
+.zukan img,.zukan .q{width:100%;aspect-ratio:1;border-radius:50%;display:block;margin-bottom:4px}
+.zukan .q{display:grid;place-items:center;background:var(--line);color:var(--sub);font:800 clamp(22px,5vw,34px) "M PLUS Rounded 1c",sans-serif}.zukan .q.n{background:#26285a;color:#6f6a98}
+.zukan .lock{color:var(--sub)}.zukan .now img{box-shadow:0 0 0 4px var(--sun)}.zukan .now{font-weight:900}
+@media(max-width:520px){.zukan{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ti{display:flex;gap:12px;align-items:center;margin:8px 0}.ti img{width:56px;height:56px;border-radius:50%;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
 .lvbar{height:10px;border-radius:9px;background:rgba(255,255,255,.2);margin-top:8px;overflow:hidden}.lvbar i{display:block;height:100%;background:var(--sun)}
 .rank{list-style:none;margin:0;padding:0}
@@ -120,6 +125,10 @@ input[type=time]{font-family:"M PLUS Rounded 1c",sans-serif;font-size:28px}
 <section id="rec" class="band" style="padding-top:0"><div class="wrap">
   <h2 id="recTitle">きろく</h2>
   <div id="stats"></div>
+  <div class="card" style="margin-bottom:18px"><h3 style="margin:0 0 4px">しょうごうずかん</h3>
+    <div class="sub" style="margin-bottom:10px">いちどでも なったことのある しょうごうが のるよ。オレンジのわくが いまのしょうごう</div>
+    <div class="sub" style="margin-bottom:8px">あさ</div><div class="zukan" id="zkW"></div>
+    <div class="sub" style="margin:14px 0 8px">よる</div><div class="zukan" id="zkB"></div></div>
   <div class="grid2">
     <div class="card"><h3 style="margin:0 0 6px">あさのランキング</h3><div class="sub">鳴ってからQRで止めるまでのタイム（はやい順）</div><ol class="rank" id="rank"></ol></div>
     <div class="card"><h3 style="margin:0 0 6px">この7日間（よる）</h3><div class="sub">ねる時間までにチェックできたかどうか</div><div id="bweek"></div></div>
@@ -493,9 +502,9 @@ function bestByDay(k){const b={};ofK(k).forEach(r=>{const g=recOk(k,r)?2:r.by===
 const LVS={wake:['ねぼすけたまご','おめざめひよこ','ぴよぴよランナー','あさかぜことり','あさやけのはねっこ','きらきらフェニックス'],
   bed:['よふかしこうさぎ','おねむうさぎ','すやすやドリーマー','ほしぞらうさぎ','つきあかりのみみっこ','ふわふわムーンラビット']};
 const STEP=[2,3,5,10,20];
-function titleState(k){const b=bestByDay(k);let lvl=0,pts=0,run=0;
-  Object.keys(b).sort().forEach(d=>{if(b[d].g===2){run++;pts++;if(lvl<5&&pts>=STEP[lvl]){lvl++;pts=0}}else{run=0;pts=0;if(lvl>0)lvl--}});
-  return {lvl,pts,need:lvl<5?STEP[lvl]-pts:0,run}}
+function titleState(k){const b=bestByDay(k);let lvl=0,pts=0,run=0,max=0;
+  Object.keys(b).sort().forEach(d=>{if(b[d].g===2){run++;pts++;if(lvl<5&&pts>=STEP[lvl]){lvl++;pts=0;if(lvl>max)max=lvl}}else{run=0;pts=0;if(lvl>0)lvl--}});
+  return {lvl,pts,need:lvl<5?STEP[lvl]-pts:0,run,max}}
 const streak=k=>titleState(k).run;
 const timg=(k,i)=>'titles/'+k+'-'+(i+1)+'.jpg';
 const ranked=k=>ofK(k).filter(r=>r.by==='qr').sort((a,b)=>a.sec-b.sec||a.start-b.start);
@@ -518,6 +527,11 @@ function render(){
   $('#stats').innerHTML=tile('wake','あさのしょうごう')+tile('bed','よるのしょうごう')+`
     <div class="stat"><div class="l">あさ れんぞく金スタンプ</div><div class="v num">${streak('wake')}<small style="font-size:18px"> 日</small></div></div>
     <div class="stat"><div class="l">よる れんぞく金のおつきさま</div><div class="v num">${streak('bed')}<small style="font-size:18px"> 日</small></div></div>`;
+  // ずかん: いちどでも なった称号だけ見せる。まだのものは画像も名前も出さない
+  const zk=k=>{const T=titleState(k);return LVS[k].map((nm,i)=>i<=T.max
+    ?`<div class="${i===T.lvl?'now':''}"><img src="${timg(k,i)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${nm}</div>`
+    :`<div class="lock"><div class="q${k==='bed'?' n':''}" aria-hidden="true">?</div>？？？</div>`).join('')};
+  $('#zkW').innerHTML=zk('wake');$('#zkB').innerHTML=zk('bed');
   const tk=dkey(new Date());
   const rk=ranked('wake').slice(0,10);
   $('#rank').innerHTML=rk.length?rk.map((r,i)=>`<li class="${r.date===tk?'me':''}"><span class="medal num ${i<3?'m'+(i+1):''}">${i+1}</span><span>${md(r.date)}<br><span class="sub">${hm(r.start)}に鳴った</span></span><span class="t num">${ms(r.sec)}</span></li>`).join('')
@@ -559,7 +573,8 @@ function showResult(rec,sec,before,kind){
   const st=streak(kind);if(st>=2)B.push(st+'日れんぞく');
   $('#resBadges').innerHTML=B.map(b=>`<span class="badge">${esc(b)}</span>`).join('');
   const up=lv>before,down=lv<before;
-  let msg=up?(bed?'よる':'あさ')+'のしょうごうが「'+LVS[kind][lv]+'」になったよ！':down?(bed?'よる':'あさ')+'のしょうごうが「'+LVS[kind][lv]+'」にもどっちゃった。またれんぞくで とりもどそう！':'';
+  const R0=R;R=R.filter(x=>x.id!==rec.id);const mb=titleState(kind).max;R=R0;const fresh=up&&lv>mb;
+  let msg=up?(bed?'よる':'あさ')+'のしょうごうが「'+LVS[kind][lv]+'」になったよ！'+(fresh?' ずかんに あたらしい しょうごうが ふえたよ！':''):down?(bed?'よる':'あさ')+'のしょうごうが「'+LVS[kind][lv]+'」にもどっちゃった。またれんぞくで とりもどそう！':'';
   if(up){const im=$('#resImg');im.onerror=()=>{im.style.display='none'};im.src=timg(kind,lv);im.style.display=''}
   if(bed)msg+=(msg?' ':'')+(ok?'':'あしたは '+hm(rec.start)+' までにチェックしよう。')+nxt+'おやすみなさい。';
   else{if(!msg)msg=ok?'めざすタイムより早い！このちょうしでいこう。':'おきられたね。あしたは '+jp(S.target)+' いないをめざそう！';
