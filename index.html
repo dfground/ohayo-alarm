@@ -496,14 +496,14 @@ const ofK=k=>R.filter(r=>k==='bed'?isBed(r):!isBed(r));
 const bedOk=r=>r.by!=='none'&&(r.diff!=null?r.diff<=0:r.sec<=S.bed.target);
 const diffTxt=d=>d==null?'-':d<=-60?Math.floor(-d/60)+'分まえ':d<=0?'まにあった':Math.ceil(d/60)+'分おくれ';
 const recOk=(k,r)=>r.by==='qr'&&(k==='bed'?bedOk(r):r.sec<=S.target);
-function bestByDay(k){const b={};ofK(k).forEach(r=>{const g=recOk(k,r)?2:r.by==='none'?0:1;if(!b[r.date]||g>b[r.date].g||(g===b[r.date].g&&r.sec<b[r.date].sec))b[r.date]={g,sec:r.sec,by:r.by}});return b}
+function bestByDay(k){const b={};ofK(k).forEach(r=>{const g=recOk(k,r)?2:r.by==='parent'?-1:r.by==='none'?0:1;if(!b[r.date]||g>b[r.date].g||(g===b[r.date].g&&r.sec<b[r.date].sec))b[r.date]={g,sec:r.sec,by:r.by}});return b}
 // 称号: 記録のある日だけを順に見る（記録のない日=おやすみの日は数えない）
 // 金の日が STEP[lvl] 日つづくと1つ上がる。金をのがした日（銀・おうちの人・チェックなし）は1つ下がる
 const LVS={wake:['ねぼすけたまご','おめざめひよこ','ぴよぴよランナー','あさかぜことり','あさやけのはねっこ','きらきらフェニックス'],
   bed:['よふかしこうさぎ','おねむうさぎ','すやすやドリーマー','ほしぞらうさぎ','つきあかりのみみっこ','ふわふわムーンラビット']};
 const STEP=[2,3,5,10,20];
 function titleState(k){const b=bestByDay(k);let lvl=0,pts=0,run=0,max=0;
-  Object.keys(b).sort().forEach(d=>{if(b[d].g===2){run++;pts++;if(lvl<5&&pts>=STEP[lvl]){lvl++;pts=0;if(lvl>max)max=lvl}}else{run=0;pts=0;if(lvl>0)lvl--}});
+  Object.keys(b).sort().forEach(d=>{if(b[d].g<0)return;if(b[d].g===2){run++;pts++;if(lvl<5&&pts>=STEP[lvl]){lvl++;pts=0;if(lvl>max)max=lvl}}else{run=0;pts=0;if(lvl>0)lvl--}});
   return {lvl,pts,need:lvl<5?STEP[lvl]-pts:0,run,max}}
 const streak=k=>titleState(k).run;
 const timg=(k,i)=>'titles/'+k+'-'+(i+1)+'.jpg';
@@ -541,12 +541,12 @@ function render(){
   $('#bweek').innerHTML=days.map(k=>{const r=ofK('bed').filter(x=>x.date===k).sort((x,y)=>(recOk('bed',y)-recOk('bed',x))||(x.at-y.at))[0];
     if(!r)return `<div class="bw"><span>${md(k)}</span><span></span><span class="sub">-</span><span></span></div>`;const ok=recOk('bed',r);
     if(r.by==='none')return `<div class="bw"><span>${md(k)}</span><span></span><span class="sub">チェックなし</span><span></span></div>`;
-    return `<div class="bw"><span>${md(k)}</span>${moonIcon(col(ok?2:1)).replace('class="mo" ','')}<span>${hm(r.at||r.start)}にチェック${r.by==='parent'?'（おうち）':''}</span><span class="ok" style="color:${ok?'inherit':'var(--sub)'}">${bedTxt(r)}</span></div>`}).join('');
-  $('#week').innerHTML=days.map(k=>{const x=by[k];return `<div class="wk"><span>${md(k)}</span><span class="tr">${x?`<i style="width:${Math.max(3,x.sec/mx*100)}%;background:${col(x.g)}"></i>`:''}<b class="tg" style="left:${S.target/mx*100}%"></b></span><span class="s num">${x?(x.by==='parent'?'おうち':ms(x.sec)):'-'}</span></div>`}).join('');
+    return `<div class="bw"><span>${md(k)}</span>${r.by==='parent'?'<span></span>':moonIcon(col(ok?2:1)).replace('class="mo" ','')}<span>${hm(r.at||r.start)}にチェック${r.by==='parent'?'（おうちの人）':''}</span><span class="ok" style="color:${ok?'inherit':'var(--sub)'}">${bedTxt(r)}</span></div>`}).join('');
+  $('#week').innerHTML=days.map(k=>{const x=by[k];return `<div class="wk"><span>${md(k)}</span><span class="tr">${x&&x.g>0?`<i style="width:${Math.max(3,x.sec/mx*100)}%;background:${col(x.g)}"></i>`:''}<b class="tg" style="left:${S.target/mx*100}%"></b></span><span class="s num">${x?(x.by==='parent'?'おうち':ms(x.sec)):'-'}</span></div>`}).join('');
   const y=calM.getFullYear(),m=calM.getMonth(),f=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
   $('#calT').textContent=y+'年'+(m+1)+'月';
   let h=[...WD].map(w=>`<div class="h">${w}</div>`).join('')+'<div></div>'.repeat(f);
-  for(let d=1;d<=n;d++){const k=y+'-'+pad2(m+1)+'-'+pad2(d),x=by[k],z=bb[k];h+=`<div class="d ${k===tk?'today':''}"><span>${d}</span>${x?sunIcon(col(x.g)):''}${z&&z.g?moonIcon(col(z.g)):''}</div>`}
+  for(let d=1;d<=n;d++){const k=y+'-'+pad2(m+1)+'-'+pad2(d),x=by[k],z=bb[k];h+=`<div class="d ${k===tk?'today':''}"><span>${d}</span>${x&&x.g>0?sunIcon(col(x.g)):''}${z&&z.g?moonIcon(col(z.g)):''}</div>`}
   $('#cal').innerHTML=h;
   const hs=R.slice().sort((a,b)=>(b.at||b.start)-(a.at||a.start));
   $('#hist').innerHTML=hs.length?hs.map(r=>`<tr><td>${md(r.date)}</td><td>${isBed(r)?'よる':'あさ'}</td><td class="num">${hm(r.at||r.start)}</td><td class="r num">${isBed(r)?bedTxt(r):ms(r.sec)}</td><td>${r.by==='qr'?'QR':r.by==='none'?'-':'おうちの人'}</td><td class="r"><button class="x" data-id="${esc(r.id)}" aria-label="けす">けす</button></td></tr>`).join('')
@@ -564,7 +564,7 @@ function showResult(rec,sec,before,kind){
   const open=()=>{show('#result',true);clearTimeout(resT);if(bed&&rec)resT=setTimeout(()=>show('#result',false),60000)};
   if(!rec){$('#resHead').textContent='テストおわり';$('#resMsg').textContent=bed?'よるのQRはちゃんとよみとれました。':'QRはちゃんとよみとれました。これで準備OK。';open();return}
   const nxt='あしたのアラームは '+whenTxt(nextAt)+'。';
-  if(rec.by==='parent'){const lv0=titleState(kind).lvl;$('#resHead').textContent='おうちの人がとめました';$('#resMsg').textContent=(bed?nxt:'')+(lv0<before?'しょうごうが「'+LVS[kind][lv0]+'」にもどっちゃった。':'')+'つぎはじぶんでQRをよみとってみよう！';open();return}
+  if(rec.by==='parent'){$('#resHead').textContent='おうちの人がとめました';$('#resMsg').textContent=(bed?nxt:'')+'きょうはノーカウント（しょうごうは そのまま）。つぎはじぶんでQRをよみとってみよう！';open();return}
   const rk=ranked(kind),pos=rk.findIndex(r=>r.id===rec.id)+1,lv=titleState(kind).lvl,ok=recOk(kind,rec);
   if(bed)$('#resHead').textContent=nm+(ok?'ねる時間にまにあった！':'おやすみチェックできた！');
   else $('#resHead').textContent=nm+jp(sec)+'でおきられた！';
