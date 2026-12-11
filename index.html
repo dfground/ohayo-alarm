@@ -283,7 +283,8 @@ daysEl.innerHTML=[...WD].map((w,i)=>`<button class="chip" data-i="${i}" aria-pre
 daysEl.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const d=[...S.days];d[+b.dataset.i]=!d[+b.dataset.i];setS('days',d);fillForm()});
 function fillForm(){$('#tIn').value=S.time;$('#nameIn').value=S.name;$('#sndIn').value=S.sound;$('#tgIn').value=String(S.target);$('#pinIn').value=S.pin;
   daysEl.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',S.days[+b.dataset.i]))}
-$('#tIn').addEventListener('change',e=>{if(e.target.value){setS('time',e.target.value);if(armed)nextAt=nextAlarm(new Date())}});
+const onT=e=>{const v=e.target.value;if(v&&v!==S.time){setS('time',v);if(armed)nextAt=nextAlarm(new Date())}};
+$('#tIn').addEventListener('change',onT);$('#tIn').addEventListener('input',onT);
 $('#nameIn').addEventListener('input',e=>setS('name',e.target.value.trim()));
 $('#sndIn').addEventListener('change',e=>setS('sound',e.target.value));
 $('#tgIn').addEventListener('change',e=>setS('target',+e.target.value));
@@ -310,12 +311,13 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 // alarm
 let armed=false,nextAt=null,ringing=null,ringTick=null;
-function nextAlarm(from){const[h,m]=S.time.split(':').map(Number);for(let i=0;i<8;i++){const d=new Date(from);d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d>from&&S.days[d.getDay()])return d.getTime()}return null}
+function nextAlarm(from){const[h,m]=S.time.split(':').map(Number);for(let i=0;i<8;i++){const d=new Date(from);d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d>from&&(i===0||S.days[d.getDay()]))return d.getTime()}return null}
 function whenTxt(t){if(!t)return 'なし';const d=new Date(t),n=new Date();const diff=Math.round((pk(dkey(d))-pk(dkey(n)))/864e5);
   return (diff===0?'きょう ':diff===1?'あした ':(d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+') ')+hm(t)}
 function show(id,on){$(id).classList.toggle('on',on)}
 $('#armBtn').addEventListener('click',()=>{
   if(!S.code){toast('さきにQRコードを登録してね');location.hash='qr';return}
+  const tv=$('#tIn').value;if(tv&&tv!==S.time)setS('time',tv);
   const n=nextAlarm(new Date());if(!n){toast('鳴らす曜日をえらんでね');return}
   unlock();wake();nextAt=n;armed=true;show('#night',true);tick();
   try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
