@@ -96,7 +96,7 @@ input[type=time]{font-family:"M PLUS Rounded 1c",sans-serif;font-size:28px}
 .stat .v{font-size:clamp(30px,6vw,40px);line-height:1.1}.stat .l{font-size:14px;opacity:.85}
 .ti{display:flex;gap:12px;align-items:center;margin:8px 0}.ti img{width:56px;height:56px;border-radius:50%;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
 .zukan{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;text-align:center;font-size:12px;line-height:1.35}
-.zukan img{width:100%;aspect-ratio:1;border-radius:50%;display:block;margin-bottom:4px}.zukan .lock img{filter:grayscale(1);opacity:.35}.zukan .lock{color:var(--sub)}
+.zukan img{width:100%;aspect-ratio:1;border-radius:50%;display:block;margin-bottom:4px}.zukan .q{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;margin-bottom:4px;background:var(--line);color:var(--sub);font:800 clamp(22px,5vw,34px) "M PLUS Rounded 1c",sans-serif}.zukan .q.n{background:#26285a;color:#6f6a98}.zukan .lock{color:var(--sub)}
 @media(max-width:520px){.zukan{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .lvbar{height:10px;border-radius:9px;background:rgba(255,255,255,.2);margin-top:8px;overflow:hidden}.lvbar i{display:block;height:100%;background:var(--sun)}
 .rank{list-style:none;margin:0;padding:0}
@@ -517,12 +517,13 @@ function render(){
     <h3 style="margin:0">${o.t}</h3><p class="sub" style="margin:4px 0 0">${o.w}</p><p style="margin:6px 0 0;font-weight:700">${S[k]?'登録ずみ':'まだありません'}</p>
     <div class="row"><button class="btn" data-a="gen" data-k="${k}">あたらしくつくる</button><button class="btn ghost" data-a="reg" data-k="${k}">手持ちのQRを登録</button><button class="btn ghost" data-a="big" data-k="${k}">大きく表示</button></div></div></div>`}).join('');
   const tile=(k,lab)=>{const g=gold(k),L=LVS[k],li=level(g,k),nx=L[li+1],pr=nx?Math.round((g-L[li][0])/(nx[0]-L[li][0])*100):100;
-    return `<div class="stat"><div class="l">${lab}</div><div class="ti"><img src="${timg(k,li)}" alt="" width="56" height="56" onerror="this.style.display='none'"><div class="v" style="font-size:22px;font-weight:900">${L[li][1]}</div></div><div class="lvbar"><i style="width:${pr}%"></i></div><div class="l" style="margin-top:4px">${nx?'あと'+(nx[0]-g)+'こで「'+nx[1]+'」':'さいこうランク！'}</div></div>`};
+    return `<div class="stat"><div class="l">${lab}</div><div class="ti"><img src="${timg(k,li)}" alt="" width="56" height="56" onerror="this.style.display='none'"><div class="v" style="font-size:22px;font-weight:900">${L[li][1]}</div></div><div class="lvbar"><i style="width:${pr}%"></i></div><div class="l" style="margin-top:4px">${nx?'あと'+(nx[0]-g)+'こで つぎのしょうごう':'さいこうランク！'}</div></div>`};
   $('#stats').innerHTML=tile('wake','あさのしょうごう')+tile('bed','よるのしょうごう')+`
     <div class="stat"><div class="l">あさ れんぞく金スタンプ</div><div class="v num">${streak('wake')}<small style="font-size:18px"> 日</small></div></div>
     <div class="stat"><div class="l">よる れんぞく金のおつきさま</div><div class="v num">${streak('bed')}<small style="font-size:18px"> 日</small></div></div>`;
   const zk=k=>{const g=gold(k);return LVS[k].map((l,i)=>{const got=g>=l[0];
-    return `<div class="${got?'':'lock'}"><img src="${timg(k,i)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${got?l[1]:'あと'+(l[0]-g)+'こ'}</div>`}).join('')};
+    return got?`<div><img src="${timg(k,i)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${l[1]}</div>`
+      :`<div class="lock"><div class="q${k==='bed'?' n':''}" aria-hidden="true">?</div>？？？<br>あと${l[0]-g}こ</div>`}).join('')};
   $('#zkW').innerHTML=zk('wake');$('#zkB').innerHTML=zk('bed');
   const tk=dkey(new Date());
   const rk=ranked('wake').slice(0,10);
