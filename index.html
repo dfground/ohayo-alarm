@@ -56,7 +56,7 @@ nav a{flex:none;color:#fff;text-decoration:none;padding:8px 16px;border-radius:9
   <button class="btn" id="armBtn">おやすみモードにする</button>
   <div id="heroNote">ねるまえに押して、画面をつけたまま充電器へ。鳴ったら、はってあるQRをとりにいこう。</div>
 </header>
-<nav class="scroll"><a href="#set">アラーム</a><a href="#qr">QRコード</a><a href="#rec">きろく</a><a href="#parent">おうちの人</a></nav>
+<nav class="scroll"><a href="#set">アラーム</a><a href="#rec">きろく</a><a href="#qr">QRコード</a><a href="#parent">おうちの人</a></nav>
 
 <style>
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
@@ -78,30 +78,6 @@ input[type=time]{font-family:"M PLUS Rounded 1c",sans-serif;font-size:28px}
       <label class="field"><span>なまえ</span><input type="text" id="nameIn" maxlength="12" placeholder="なまえ"></label>
       <label class="field"><span>アラームの音</span><select id="sndIn"><option value="melody">ドミソのメロディ</option><option value="beep">ピピピッ</option><option value="bell">ベル</option></select></label>
       <label class="field"><span>めざすタイム（これより早く止めたら金スタンプ）</span><select id="tgIn"><option value="60">1分</option><option value="120">2分</option><option value="180">3分</option><option value="300">5分</option><option value="600">10分</option></select></label>
-    </div>
-  </div>
-</div></section>
-
-<style>
-#qrBox{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:22px;align-items:center}
-#qrImg{background:#fff;border-radius:18px;padding:14px;aspect-ratio:1;display:grid;place-items:center;color:#888;text-align:center;font-size:14px}
-#qrImg svg{width:100%;height:auto}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
-@media(max-width:600px){#qrBox{grid-template-columns:1fr}#qrImg{max-width:280px;margin:0 auto;width:100%}}
-</style>
-<section id="qr" class="band" style="padding-top:0"><div class="wrap">
-  <h2>QRコード</h2>
-  <div class="card" id="qrBox">
-    <div id="qrImg">まだ登録されていません</div>
-    <div>
-      <p id="qrState" style="margin-top:0;font-weight:700"></p>
-      <p class="sub">このQRを印刷するか、スクリーンショットして別の端末に表示し、洗面所など「ふとんから出ないと届かない場所」に貼ります。手持ちの商品のQRコードを写真で登録することもできます。</p>
-      <div class="row">
-        <button class="btn" id="genBtn">あたらしいQRをつくる</button>
-        <button class="btn ghost" id="scanReg">手持ちのQRを登録</button>
-        <button class="btn ghost" id="bigBtn">大きく表示</button>
-      </div>
     </div>
   </div>
 </div></section>
@@ -141,6 +117,30 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     <div class="calhead"><button id="prevM" aria-label="前の月">&lt;</button><h3 style="margin:0" id="calT"></h3><button id="nextM" aria-label="次の月">&gt;</button></div>
     <div class="cal" id="cal"></div>
     <p class="sub" style="margin-bottom:0">金のおひさま: めざすタイムより早く止めた日 / 銀のおひさま: 止められた日</p>
+  </div>
+</div></section>
+
+<style>
+#qrBox{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:22px;align-items:center}
+#qrImg{background:#fff;border-radius:18px;padding:14px;aspect-ratio:1;display:grid;place-items:center;color:#888;text-align:center;font-size:14px}
+#qrImg svg{width:100%;height:auto}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+@media(max-width:600px){#qrBox{grid-template-columns:1fr}#qrImg{max-width:280px;margin:0 auto;width:100%}}
+</style>
+<section id="qr" class="band" style="padding-top:0"><div class="wrap">
+  <h2>QRコード</h2>
+  <div class="card" id="qrBox">
+    <div id="qrImg">まだ登録されていません</div>
+    <div>
+      <p id="qrState" style="margin-top:0;font-weight:700"></p>
+      <p class="sub">このQRを印刷するか、スクリーンショットして別の端末に表示し、洗面所など「ふとんから出ないと届かない場所」に貼ります。手持ちの商品のQRコードを写真で登録することもできます。</p>
+      <div class="row">
+        <button class="btn" id="genBtn">あたらしいQRをつくる</button>
+        <button class="btn ghost" id="scanReg">手持ちのQRを登録</button>
+        <button class="btn ghost" id="bigBtn">大きく表示</button>
+      </div>
+    </div>
   </div>
 </div></section>
 
