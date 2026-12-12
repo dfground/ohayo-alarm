@@ -157,6 +157,8 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 
 <style>
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.r,th.r{text-align:right}
+.natrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.natrow b{color:#2f9e5b;white-space:nowrap}.natrow .btn{min-height:44px;padding:6px 16px;font-size:15px}
 .x{min-height:40px;min-width:44px;border-radius:12px;border:2px solid var(--line);background:transparent;cursor:pointer}
 </style>
 <section id="parent" class="band" style="padding-top:0"><div class="wrap">
@@ -168,8 +170,15 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
     </div>
     <div class="card">
       <h3 style="margin:0 0 6px">うまく鳴らすために</h3>
-      <p class="sub" style="margin:0">ページを開いたまま、画面をつけた状態で充電してください。画面が消えたりアプリを閉じたりすると、ブラウザの仕組み上アラームは鳴りません。マナーモードやおやすみ設定、音量も確認を。前の晩に「ためしに鳴らす」でQRまで試しておくと安心です。<span id="syncState"></span></p>
+      <p class="sub" style="margin:0" id="webAdvice">ページを開いたまま、画面をつけた状態で充電してください。画面が消えたりアプリを閉じたりすると、ブラウザの仕組み上アラームは鳴りません。マナーモードやおやすみ設定、音量も確認を。前の晩に「ためしに鳴らす」でQRまで試しておくと安心です。<span id="syncState"></span></p>
     </div>
+  </div>
+  <div class="card" id="natCard" style="margin-top:18px;display:none">
+    <h3 style="margin:0 0 6px">アプリの設定（アラームを確実に鳴らすために）</h3>
+    <p class="sub" style="margin:0 0 6px">ぜんぶ「OK」になっていれば、画面が消えていても、ロック中でも鳴ります。</p>
+    <div id="natList"></div>
+    <p style="margin:12px 0 0;font-weight:700" id="natNext"></p>
+    <div class="row"><button class="btn ghost" id="natOff"></button></div>
   </div>
   <div class="card" style="margin-top:18px">
     <h3 style="margin:0 0 6px">きろくの一覧</h3>
@@ -287,6 +296,9 @@ const ms=s=>Math.floor(s/60)+':'+pad2(s%60);
 const jp=s=>s<60?s+'びょう':Math.floor(s/60)+'ふん'+(s%60?pad2(s%60)+'びょう':'');
 const hm=t=>{const d=new Date(t);return d.getHours()+':'+pad2(d.getMinutes())};
 const isBed=r=>r.type==='bed';
+// Android アプリ（Capacitor）の中で動いているときだけ使える、アラームのしくみ
+const NAT=(()=>{try{const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return null;
+  return C.registerPlugin?C.registerPlugin('OhayoAlarm'):((C.Plugins&&C.Plugins.OhayoAlarm)||null)}catch(e){return null}})();
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3200)}
 
 // sun rays
@@ -362,7 +374,7 @@ function bedInst(now=new Date()){if(!S.bed.on)return null;const[h,m]=S.bed.time.
   if(now-d>12*3600e3)d.setDate(d.getDate()+1);else if(d-now>12*3600e3)d.setDate(d.getDate()-1);
   return S.bed.days[d.getDay()]?d.getTime():null}
 const bedDone=t=>R.some(r=>isBed(r)&&r.date===dkey(new Date(t)));
-function mode(){const t=bedInst();if(t&&!bedDone(t)){if(Date.now()<t)return 'eve';if(Date.now()-t<4*3600e3)return 'late'}return 'night'}
+function mode(){const t=bedInst();if(t&&!bedDone(t)&&S.skipBed!==dkey(new Date(t))){if(Date.now()<t)return 'eve';if(Date.now()-t<4*3600e3)return 'late'}return 'night'}
 function whenTxt(t){if(!t)return 'なし';const d=new Date(t),n=new Date();const diff=Math.round((pk(dkey(d))-pk(dkey(n)))/864e5);
   return (diff===0?'きょう ':diff===1?'あした ':(d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+') ')+hm(t)}
 function show(id,on){$(id).classList.toggle('on',on)}
@@ -370,6 +382,7 @@ const needQR=(k,msg)=>{if(S[k])return false;toast(msg);location.hash='qr';return
 function armNight(){const n=nextAlarm(new Date());if(!n){toast('鳴らす曜日をえらんでね');return false}
   nextAt=n;armed=true;show('#night',true);tick();return true}
 $('#armBtn').addEventListener('click',()=>{
+  if(NAT){nativeArm();return}
   if(needQR('code','さきにあさのQRコードを登録してね'))return;
   const tv=$('#tIn').value;if(tv&&tv!==S.time)setS('time',tv);
   const md_=mode();
@@ -378,12 +391,14 @@ $('#armBtn').addEventListener('click',()=>{
   if(md_==='eve'||md_==='late'){eveAt=bedInst();eveOn=true;eveSlot=md_==='late'?slotOf(eveAt):-1;show('#eve',true);tick();if(md_==='late')openScan(bedScan)}
   else armNight();
   try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
-$('#skipBed').addEventListener('click',async()=>{if(needQR('code','さきにあさのQRコードを登録してね'))return;if(!(await pinAsk('おやすみチェックなしにする')))return;unlock();wake();armNight()});
+$('#skipBed').addEventListener('click',async()=>{if(needQR('code','さきにあさのQRコードを登録してね'))return;if(!(await pinAsk('おやすみチェックなしにする')))return;
+  if(NAT){const t=bedInst();if(t){setS('skipBed',dkey(new Date(t)));toast('こんやは おやすみチェックなし。あさのアラームは鳴ります')}return}
+  unlock();wake();armNight()});
 $('#disarmBtn').addEventListener('click',async()=>{if(await pinAsk('おやすみモードをやめる')){armed=false;au.pause();show('#night',false);relWake()}});
 $('#eveCancel').addEventListener('click',async()=>{if(await pinAsk('まちうけをやめる')){eveOn=false;au.pause();show('#eve',false);relWake()}});
 $('#earlyBtn').addEventListener('click',()=>openScan(bedScan));
-$('#testBtn').addEventListener('click',()=>{if(needQR('code','さきにあさのQRコードを登録してね'))return;unlock();ring('wake',true)});
-$('#bedTest').addEventListener('click',()=>{if(needQR('bcode','さきによるのQRコードを登録してね'))return;unlock();ring('bed',true)});
+$('#testBtn').addEventListener('click',()=>{if(needQR('code','さきにあさのQRコードを登録してね'))return;if(NAT){nativeTest('wake');return}unlock();ring('wake',true)});
+$('#bedTest').addEventListener('click',()=>{if(needQR('bcode','さきによるのQRコードを登録してね'))return;if(NAT){nativeTest('bed');return}unlock();ring('bed',true)});
 function tick(){const n=new Date(),t=n.getHours()+':'+pad2(n.getMinutes());
   $('#now').textContent=t;$('#nNow').textContent=t;$('#eNow').textContent=t;
   $('#today').textContent=(n.getMonth()+1)+'月'+n.getDate()+'日('+WD[n.getDay()]+')';
@@ -396,7 +411,8 @@ function tick(){const n=new Date(),t=n.getHours()+':'+pad2(n.getMinutes());
   $('#heroNote').textContent=m==='eve'?'夕方に押して、画面をつけたまま充電器へ。ねる時間は'+hm(bt)+'。その10分まえに鳴るので、ねる時間までにねるへやのQRをよみとろう。チェックするまで10分おきに鳴ります。そのまま朝のアラームもセットされます。'
     :m==='late'?'おやすみの時間をすぎたよ。ねるへやのQRをよみとろう。そのまま朝のアラームがセットされます。'
     :'ねるまえに押して、画面をつけたまま充電器へ。鳴ったら、はってあるQRをとりにいこう。';
-  if(eveOn&&eveAt){const k=slotOf(eveAt);
+  if(NAT){nativeHero(m,bt);natMissCheck()}
+  if(!NAT&&eveOn&&eveAt){const k=slotOf(eveAt);
     if(Date.now()-eveAt>4*3600e3){eveOn=false;show('#eve',false);
       if(!bedDone(eveAt)){const rec={id:'b'+Date.now(),type:'bed',date:dkey(new Date(eveAt)),start:eveAt,at:null,diff:null,by:'none'};R.push(rec);save();push(rec.id,{kind:'rec',...rec});render()}
       if(!ringing)armNight()}
@@ -405,22 +421,22 @@ function tick(){const n=new Date(),t=n.getHours()+':'+pad2(n.getMinutes());
     if(ev){const d=Math.round((Date.now()-ev)/1000);$('#ringEl').textContent=d<0?'あと '+ms(-d):ms(d)+' すぎてるよ';
       $('#ringName').textContent=(S.name?S.name+'、':'')+(d<0?'そろそろねるじかんだよ':'ねるじかんだよ！')}
     if(!ringing.test&&Date.now()-ringing.start>RINGLEN){silence();ringing=null;au.src=silent;au.play().catch(()=>{});show('#eve',eveOn)}}
-  if(armed&&nextAt&&!ringing&&Date.now()>=nextAt){if(Date.now()-nextAt<3*3600e3)ring('wake',false);else nextAt=nextAlarm(n)}}
+  if(!NAT&&armed&&nextAt&&!ringing&&Date.now()>=nextAt){if(Date.now()-nextAt<3*3600e3)ring('wake',false);else nextAt=nextAlarm(n)}}
 setInterval(tick,1000);
 
 // ringing
-function ring(kind,test){ringing={start:Date.now(),test,kind};const bed=kind==='bed';
+function ring(kind,test,startAt){ringing={start:startAt||Date.now(),test,kind};const bed=kind==='bed';
   ['#night','#eve','#result'].forEach(i=>show(i,false));$('#ring').classList.toggle('bed',bed);show('#ring',true);
   $('#ringName').textContent=(S.name?S.name+'、':'')+(bed?'おやすみのじかんだよ':'おはよう！');
   $('#ringHint').textContent=bed?'ねるへやのQRコードをよみとろう':'はってあるQRコードをとりにいこう';
   $('#ringMsg').textContent=test?'テストだよ。きろくには入りません':'';
-  au.src=snd(bed?'night':S.sound);au.volume=bed?.3:.35;au.play().catch(()=>{$('#ringMsg').textContent='画面をタップすると音が鳴ります'});
+  if(!NAT){au.src=snd(bed?'night':S.sound);au.volume=bed?.3:.35;au.play().catch(()=>{$('#ringMsg').textContent='画面をタップすると音が鳴ります'})}
   if(bed)$('#ringEl').textContent='';
   clearInterval(ringTick);ringTick=setInterval(()=>{if(!ringing)return;const s=Math.floor((Date.now()-ringing.start)/1000);if(!bed)$('#ringEl').textContent=ms(s);
-    au.volume=bed?Math.min(.6,.3+s/120):Math.min(1,.35+s/40);if(au.paused)au.play().catch(()=>{});
+    if(NAT)return;au.volume=bed?Math.min(.6,.3+s/120):Math.min(1,.35+s/40);if(au.paused)au.play().catch(()=>{});
     if(!bed&&navigator.vibrate&&s%2===0)navigator.vibrate(600)},500)}
-$('#ring').addEventListener('click',()=>{if(ringing&&au.paused)au.play().catch(()=>{})});
-function silence(){clearInterval(ringTick);au.pause();au.src=silent;show('#ring',false)}
+$('#ring').addEventListener('click',()=>{if(!NAT&&ringing&&au.paused)au.play().catch(()=>{})});
+function silence(){clearInterval(ringTick);au.pause();au.src=silent;show('#ring',false);if(NAT)NAT.stopSound().catch(()=>{})}
 function stopRing(by){const r=ringing;if(!r)return;silence();ringing=null;armed=false;relWake();
   const sec=Math.max(1,Math.round((Date.now()-r.start)/1000));
   if(r.test){showResult(null,sec,0,'wake');return}
@@ -433,7 +449,8 @@ function finishBed(by){const r=ringing,now=Date.now();
   eveOn=false;show('#eve',false);
   const before=titleState('bed').lvl;const rec={id:'b'+now,type:'bed',date:dkey(new Date(t)),start:t,at:now,diff,by};
   R.push(rec);save();push(rec.id,{kind:'rec',...rec});
-  au.src=silent;au.play().catch(()=>{});armNight();render();showResult(rec,diff,before,'bed')}
+  if(NAT){if(!r)NAT.stopSound().catch(()=>{})}else{au.src=silent;au.play().catch(()=>{});armNight()}
+  render();showResult(rec,diff,before,'bed')}
 const bedScan=v=>{if(v!==S.bcode){smsg('ちがうQRだよ。ねるへやのQRをさがそう');return}closeScan();finishBed('qr')};
 $('#parentStop').addEventListener('click',async e=>{e.stopPropagation();if(!ringing)return;
   if(await pinAsk('おうちの人がとめる')){if(ringing&&ringing.kind==='bed')finishBed('parent');else stopRing('parent')}});
@@ -562,7 +579,7 @@ function render(){
   const hs=R.slice().sort((a,b)=>(b.at||b.start)-(a.at||a.start));
   $('#hist').innerHTML=hs.length?hs.map(r=>`<tr><td>${md(r.date)}</td><td>${isBed(r)?'よる':'あさ'}</td><td class="num">${hm(r.at||r.start)}</td><td class="r num">${isBed(r)?bedTxt(r):ms(r.sec)}</td><td>${r.by==='qr'?'QR':r.by==='none'?'-':'おうちの人'}</td><td class="r"><button class="x" data-id="${esc(r.id)}" aria-label="けす">けす</button></td></tr>`).join('')
     :'<tr><td colspan="6" class="empty">まだきろくがありません</td></tr>';
-  tick()}
+  tick();syncNative()}
 $('#hist').addEventListener('click',async e=>{const b=e.target.closest('.x');if(!b)return;const r=R.find(x=>x.id===b.dataset.id);if(!r)return;
   if(await ask(md(r.date)+' の'+(isBed(r)?'よる':'あさ')+'のきろくをけしますか？')){R=R.filter(x=>x.id!==r.id);save();drop(r.id);render()}});
 
@@ -611,6 +628,61 @@ $('#bkRestore').addEventListener('click',async()=>{let o;
   o.r.forEach(r=>{if(r&&typeof r.id==='string'&&typeof r.date==='string'&&!ids.has(r.id)){R.push(r);ids.add(r.id);n++}});
   Object.assign(S,o.s);fixS();S.upd=Date.now();save();push('settings',{kind:'settings',...S});R.forEach(r=>push(r.id,{kind:'rec',...r}));
   fillForm();render();$('#bkText').value='';toast('復元しました（きろく'+n+'件を追加）')});
+
+// Android アプリ ---
+// アラームの予定（あさ: 8日分、よる: ねる時間の10分まえから4時間、10分おき）をシステムに渡す
+let natSched='';const natSeen=new Set();
+function natItems(){const out=[],now=Date.now();if(!NAT||S.off)return out;
+  const[h,m]=S.time.split(':').map(Number);
+  if(S.code)for(let i=0;i<8;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d.getTime()>now&&S.days[d.getDay()])out.push({at:d.getTime(),kind:'wake'})}
+  if(S.bcode){const[bh,bm]=S.bed.time.split(':').map(Number);
+    for(let i=-1;i<8;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(bh,bm,0,0);const t=d.getTime();
+      if(!S.bed.days[d.getDay()]||bedDone(t)||S.skipBed===dkey(d))continue;
+      for(let j=-1;j<24;j++){const a=t+j*EVERY;if(a>now)out.push({at:a,kind:'bed'})}}}
+  return out.sort((a,b)=>a.at-b.at)}
+function syncNative(){if(!NAT)return;if(!S.natSince){S.natSince=Date.now();save()}
+  const it=natItems(),k=JSON.stringify(it);if(k===natSched)return;natSched=k;
+  NAT.setSchedule({items:it}).then(()=>natRefresh()).catch(()=>{natSched=''})}
+// アプリになってから、ねる時間を4時間すぎてもチェックがない夜は「チェックなし」として記録
+function natMissCheck(){if(S.off||!S.natSince)return;let add=false;const[bh,bm]=S.bed.time.split(':').map(Number);
+  for(let i=-2;i<=0;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(bh,bm,0,0);const t=d.getTime();
+    if(!S.bed.days[d.getDay()]||t<S.natSince||S.skipBed===dkey(d)||bedDone(t)||Date.now()<=t+4*3600e3)continue;
+    const rec={id:'b'+(t+4*3600e3),type:'bed',date:dkey(d),start:t,at:null,diff:null,by:'none'};R.push(rec);push(rec.id,{kind:'rec',...rec});add=true}
+  if(add){save();render()}}
+function onNativeRing(o){if(!o||!o.kind||!o.at||natSeen.has(o.at))return;natSeen.add(o.at);
+  if(Date.now()-o.at>3*3600e3)return;
+  if(o.kind==='bed'&&!o.test){eveAt=bedInst(new Date(o.at+PRE))||(o.at+PRE);if(bedDone(eveAt)){NAT.stopSound().catch(()=>{});return}}
+  if(ringing&&ringing.kind===o.kind)return;
+  ring(o.kind==='bed'?'bed':'wake',!!o.test,o.test?Date.now():o.at)}
+function nativeArm(){const m=mode();if(m==='night'){toast('アラームは時間になると自動で鳴ります');return}
+  if(needQR('bcode','さきによるのQRコードを登録してね'))return;eveAt=bedInst();openScan(bedScan)}
+function nativeTest(kind){NAT.testRing({kind,sec:10}).then(()=>toast('10びょうごに鳴ります。画面を消して待ってみてね')).catch(()=>toast('ためしに鳴らせませんでした'))}
+function nativeHero(m,bt){const b=$('#armBtn');b.style.display=m==='night'?'none':'';b.textContent='おやすみチェック';
+  if(S.off)$('#nextTxt').textContent='お休み中';
+  $('#heroNote').textContent=S.off?'アラームはお休み中です（「おうちの人へ」でもどせます）'
+    :m==='eve'?'ねる時間は'+hm(bt)+'。'+hm(bt-PRE)+'に鳴ります。ねる時間までに、ねるへやのQRをよみとろう。'
+    :m==='late'?'ねる時間をすぎたよ。ねるへやのQRをよみとろう。':'アラームは、画面が消えていても時間になると自動で鳴ります。'}
+const NATROWS=[['notif','通知','アラームの音と画面を出すのに必要'],['fullScreen','ロック画面の上にアラームを出す','ロック中でもアラームの画面が出るように'],
+  ['exact','時間ぴったりに鳴らす','おくれずに鳴らすため'],['battery','電池の最適化からはずす','ねているあいだにアプリが止められないように'],['camera','カメラ','QRコードを読み取るのに必要']];
+function natRefresh(){if(!NAT)return;NAT.status().then(st=>{
+  $('#natList').innerHTML=NATROWS.map(([k,l,d])=>`<div class="natrow"><span>${l}<br><span class="sub">${d}</span></span>${st[k]?'<b>OK</b>':`<button class="btn" data-n="${k}">設定する</button>`}</div>`).join('');
+  $('#natNext').textContent=S.off?'アラームはお休み中です':'つぎに鳴るアラーム: '+(st.next?whenTxt(st.next):'なし');
+  $('#natOff').textContent=S.off?'アラームをもどす':'アラームをお休みにする（旅行など）'}).catch(()=>{})}
+if(NAT){
+  $('#natCard').style.display='';
+  $('#webAdvice').textContent='アプリは、画面が消えていてもロック中でも、時間になると鳴ります。下の「アプリの設定」がぜんぶOKになっているか確かめてください。電源が切れていると鳴りません。前の晩に「ためしに鳴らす」で、画面を消してから鳴るか試しておくと安心です。';
+  $('#natList').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b)return;const k=b.dataset.n;
+    const p=k==='notif'?NAT.requestNotifications().then(r=>{if(!r.notif)return NAT.openSettings({which:'notif'})})
+      :k==='camera'?NAT.requestCamera().then(r=>{if(!r.camera)return NAT.openSettings({which:'app'})})
+      :NAT.openSettings({which:k});
+    Promise.resolve(p).then(natRefresh).catch(()=>{})});
+  $('#natOff').addEventListener('click',async()=>{if(!S.off){if(!(await pinAsk('アラームをお休みにする')))return;setS('off',true);toast('アラームをお休みにしました')}
+    else{setS('off',false);toast('アラームをもどしました')}natRefresh()});
+  NAT.addListener('ring',onNativeRing);
+  const takeRing=()=>NAT.takePendingRing().then(onNativeRing).catch(()=>{});
+  takeRing();natRefresh();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){takeRing();natRefresh()}});
+}
 
 fillForm();render();
 }

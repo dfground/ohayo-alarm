@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.dfground.ohayoalarm",
+  "appName": "おはようQRアラーム",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

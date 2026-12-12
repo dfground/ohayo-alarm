@@ -1,0 +1,61 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main, 'feat/android-*']
+    paths: ['index.html', 'titles/**', 'android-app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Web の画面をアプリに取りこむ
+        working-directory: android-app
+        run: |
+          npm ci
+          npm run sync
+
+      - name: APK を作る
+        working-directory: android-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease -PversionCode=${{ github.run_number }}
+          mkdir -p ../../dist
+          cp app/build/outputs/apk/release/app-release.apk ../../dist/ohayo-qr-alarm.apk
+
+      - name: APK を保存（Actions の画面からダウンロード）
+        uses: actions/upload-artifact@v4
+        with:
+          name: ohayo-qr-alarm-apk
+          path: dist/ohayo-qr-alarm.apk
+
+      - name: main のときは「最新版」としてリリースに置く（スマホから直接ダウンロードできる）
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Androidアプリ 最新版
+          body: |
+            おはようQRアラームの Android アプリ（自分の端末に直接入れる版）です。
+            下の ohayo-qr-alarm.apk をスマホでダウンロードしてインストールしてください。
+          files: dist/ohayo-qr-alarm.apk
+          make_latest: true
