@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>おはようQRアラーム</title>
 <meta name="claude:search" content="子ども向けの目覚ましアラーム。鳴りはじめたら、洗面所などに貼ったQRコードをカメラで読み取らないと止まらない。止めるまでの秒数を毎日記録して、じぶんランキング、連続記録、スタンプカード、称号で早起きを続けやすくする。QR目覚まし、起床チャレンジ、早起きスタンプ帳。">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#26285a">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="QRアラーム">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -13,7 +19,9 @@
    PICTURE: 夜空から昇る大きな太陽と、その上の大きな時計
    COLOUR and TYPE: 夜の藍 + 朝日のオレンジ + トマト赤。Zen Maru Gothic と M PLUS Rounded の数字
    LAYOUT: 時計の帯 -> 設定 -> QR -> きろく -> おうちの人 */
-:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#121528);--card:light-dark(#ffffff,#1d2142);--ink:light-dark(#23233a,#f4efe4);--sub:light-dark(#6b6780,#b9b4c8);--line:light-dark(#efe3cf,#2d3260);--navy:#26285a;--sun:#ffad3b;--red:#e8483b;--gold:#f2b705;--silver:light-dark(#b8bfd0,#7c84a6)}
+:root{color-scheme:light dark;--bg:#fff8ec;--card:#ffffff;--ink:#23233a;--sub:#6b6780;--line:#efe3cf;--me:#fff1d6;--navy:#26285a;--sun:#ffad3b;--red:#e8483b;--gold:#f2b705;--silver:#b8bfd0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121528;--card:#1d2142;--ink:#f4efe4;--sub:#b9b4c8;--line:#2d3260;--me:#2b2f5c;--silver:#7c84a6}}
+:root[data-theme=dark]{--bg:#121528;--card:#1d2142;--ink:#f4efe4;--sub:#b9b4c8;--line:#2d3260;--me:#2b2f5c;--silver:#7c84a6}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
@@ -57,8 +65,9 @@ nav a{flex:none;color:#fff;text-decoration:none;padding:8px 16px;border-radius:9
   <button class="btn" id="armBtn">おやすみモードにする</button>
   <div><button class="btn ghost" id="skipBed" style="display:none;min-height:44px;font-size:14px;margin-top:12px;color:#fff">きょうはおやすみチェックなしでおやすみモードにする</button></div>
   <div id="heroNote"></div>
+  <div><button class="btn ghost" id="installBtn" style="display:none;min-height:44px;font-size:14px;margin-top:12px;color:#fff">ホーム画面にいれる</button></div>
 </header>
-<nav class="scroll"><a href="#set">アラーム</a><a href="#rec">きろく</a><a href="#qr">QRコード</a><a href="#parent">おうちの人</a></nav>
+<nav class="scroll"><a href="#set">アラーム</a><a href="#rec">きろく</a><a href="#qr">QRコード</a><a href="#parent">おうちの人</a><a href="guide.html" id="guideLink">はじめかた</a></nav>
 
 <style>
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
@@ -103,7 +112,7 @@ input[type=time]{font-family:"M PLUS Rounded 1c",sans-serif;font-size:28px}
 .lvbar{height:10px;border-radius:9px;background:rgba(255,255,255,.2);margin-top:8px;overflow:hidden}.lvbar i{display:block;height:100%;background:var(--sun)}
 .rank{list-style:none;margin:0;padding:0}
 .rank li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px dashed var(--line)}
-.rank li.me{background:light-dark(#fff1d6,#2b2f5c);border-radius:12px}
+.rank li.me{background:var(--me);border-radius:12px}
 .medal{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:var(--line)}
 .m1{background:var(--gold);color:#3a2300}.m2{background:#c9ced9;color:#2c3040}.m3{background:#d99560;color:#3a1d00}
 .rank .t{font-size:22px;white-space:nowrap}
@@ -169,6 +178,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
     <div class="card">
       <h3 style="margin:0 0 6px">うまく鳴らすために</h3>
       <p class="sub" style="margin:0">ページを開いたまま、画面をつけた状態で充電してください。画面が消えたりアプリを閉じたりすると、ブラウザの仕組み上アラームは鳴りません。マナーモードやおやすみ設定、音量も確認を。前の晩に「ためしに鳴らす」でQRまで試しておくと安心です。<span id="syncState"></span></p>
+      <p class="sub" style="margin:10px 0 0">古いスマホを使うときは、ふくらんでいたり、充電中に熱くなったりするものは使わないでください。ふとんから離れた、燃えにくい場所に置いて充電しましょう。<a href="guide.html" id="guideLink2" style="color:inherit">はじめかたのページ</a></p>
     </div>
   </div>
   <div class="card" style="margin-top:18px">
@@ -589,6 +599,15 @@ $('#resClose').addEventListener('click',()=>{clearTimeout(resT);show('#result',f
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('#conf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
   const cols=['#ffad3b','#e8483b','#f2b705','#26285a','#7cc6ff'],P=Array.from({length:120},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,v:2+Math.random()*3,r:Math.random()*6,s:5+Math.random()*6,c:cols[Math.floor(Math.random()*5)]}));
   let f=0;const step=()=>{x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.x+=Math.sin((f+p.r)/12);x.fillStyle=p.c;x.fillRect(p.x,p.y,p.s,p.s*.6)});if(++f<240)requestAnimationFrame(step);else x.clearRect(0,0,c.width,c.height)};step()}
+
+// install as app / offline
+const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+if(framed){['#guideLink','#guideLink2'].forEach(i=>{const a=$(i);if(a)a.style.display='none'})}
+else if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+let instEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#installBtn').style.display=''});
+$('#installBtn').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').style.display='none'});
+window.addEventListener('appinstalled',()=>{$('#installBtn').style.display='none';toast('ホーム画面にいれました')});
 
 fillForm();render();
 }

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>はじめかた - おはようQRアラーム</title>
+<meta name="description" content="使っていない古いスマホを、子ども専用の早寝早起きアラームにする方法。QRコードを読み取らないと止まらない。無料・広告なし・登録不要。">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#26285a">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#fff8ec;--card:#ffffff;--ink:#23233a;--sub:#6b6780;--line:#efe3cf;--navy:#26285a;--sun:#ffad3b;--red:#e8483b;--warn:#fff0e8}
+@media (prefers-color-scheme:dark){:root{--bg:#121528;--card:#1d2142;--ink:#f4efe4;--sub:#b9b4c8;--line:#2d3260;--warn:#3a2226}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:760px;margin:0 auto}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.15;margin:8px 0 10px;font-weight:900}
+h2{font-size:24px;line-height:1.3;margin:0 0 12px;font-weight:900}
+h3{font-size:18px;margin:0 0 4px}
+.card{background:var(--card);border-radius:22px;padding:20px 22px;box-shadow:0 2px 0 var(--line);margin-bottom:16px}
+.sub{color:var(--sub);font-size:14px}
+.btn{min-height:48px;padding:10px 22px;border-radius:999px;border:0;background:var(--red);color:#fff;font:inherit;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+.btn:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:linear-gradient(#1b1d48,#26285a 55%,#c9583f 92%,#ffad3b);color:#fff}
+#top .lead{font-size:17px;max-width:36em;opacity:.95}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 22px}.tags span{background:rgba(255,255,255,.16);border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
+#top .btn{background:#fff;color:var(--navy)}
+</style>
+<header id="top" class="band"><div class="wrap">
+  <img src="icon-192.png" alt="" width="72" height="72" style="border-radius:18px">
+  <h1>使っていないスマホを、<br>子どもの目覚まし時計に</h1>
+  <p class="lead">おはようQRアラームは、はってあるQRコードを読み取らないと止まらないアラームです。朝は洗面所のQR、夜はねるへやのQR。止めるまでのタイムや、ねる時間に間に合ったかがスタンプや称号になって、早寝早起きが続けやすくなります。</p>
+  <div class="tags"><span>無料</span><span>広告なし</span><span>登録なし</span><span>記録はスマホの中だけ</span></div>
+  <a class="btn" href="./">アラームをひらく</a>
+</div></header>
+
+<style>
+.warn{background:var(--warn);border-left:6px solid var(--red)}
+ul.chk{margin:6px 0 0;padding-left:1.3em}
+</style>
+<section class="band"><div class="wrap">
+  <h2>用意するもの</h2>
+  <div class="card">
+    <ul class="chk">
+      <li>使っていないスマホ（電池が弱っていてもOK。充電しながら使います）</li>
+      <li>充電器とケーブル</li>
+      <li>QRコードを貼る紙（印刷できなければ、別の古い端末に表示しておく方法でもOK）</li>
+    </ul>
+  </div>
+  <div class="card warn">
+    <h3>古いスマホの電池について</h3>
+    <p style="margin:0">ひと晩じゅう充電したまま使います。<b>本体がふくらんでいる、充電中に熱くなる、画面が浮いている</b>スマホは使わないでください。ふとんや布の上ではなく、子どもの手の届かない燃えにくい場所に置き、きちんとした充電器を使いましょう。</p>
+  </div>
+</div></section>
+
+<style>
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;margin-bottom:16px}
+ol.steps>li::before{content:counter(s);width:48px;height:48px;border-radius:50%;background:var(--sun);color:#3a2300;display:grid;place-items:center;font:800 22px "M PLUS Rounded 1c",sans-serif}
+ol.steps .card{margin:0}
+.os{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:8px}
+.os div{border:2px dashed var(--line);border-radius:14px;padding:10px 14px;font-size:15px}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>はじめかた</h2>
+  <ol class="steps">
+    <li><div class="card"><h3>古いスマホでアラームのページをひらく</h3>
+      <p style="margin:0">いちばん下の「このアラームを教える」のQRを、古いスマホのカメラで読み取るとかんたんです。iPhoneはSafari、AndroidはChromeでひらいてください。</p></div></li>
+    <li><div class="card"><h3>ホーム画面にいれる</h3>
+      <div class="os"><div><b>Android</b><br>「ホーム画面にいれる」ボタン、または右上の点3つから「アプリをインストール」/「ホーム画面に追加」</div><div><b>iPhone</b><br>共有ボタン（四角から矢印が出たマーク）から「ホーム画面に追加」</div></div>
+      <p class="sub" style="margin:8px 0 0">このあとは必ずホーム画面のアイコンからひらいてください。記録はその中に保存されます。</p></div></li>
+    <li><div class="card"><h3>時間と曜日をきめる</h3>
+      <p style="margin:0">「アラーム」の欄で、おきる時間とねる時間、それぞれの曜日をえらびます。おやすみアラームは、ねる時間の10分まえに鳴ります。</p></div></li>
+    <li><div class="card"><h3>QRコードを2枚つくって貼る</h3>
+      <p style="margin:0">「QRコード」の欄で「あさのQR」と「よるのQR」をつくり、「大きく表示」してスクリーンショット、印刷します。あさのQRは洗面所など<b>ふとんから出ないと届かない場所</b>に、よるのQRはねるへやに貼ります。</p></div></li>
+    <li><div class="card"><h3>暗証番号をかえる</h3>
+      <p style="margin:0">「おうちの人へ」で4けたの番号を0000からかえます。待ち受けの解除や、カメラがうまく使えないときにおうちの人が止めるのに使います。</p></div></li>
+    <li><div class="card"><h3>画面が消えないようにする</h3>
+      <p style="margin:0">ページをひらいたまま画面がついていないと、アラームは鳴りません。</p>
+      <div class="os"><div><b>Android</b><br>設定の「ディスプレイ」で画面消灯をいちばん長く。開発者向けオプションの「スリープモードにしない（充電中）」がいちばん確実です</div><div><b>iPhone</b><br>設定の「画面表示と明るさ」で「自動ロック」を「なし」。マナースイッチと音量も確認</div></div></div></li>
+    <li><div class="card"><h3>ためしに鳴らす</h3>
+      <p style="margin:0">「ためしに鳴らす」と「ためしに鳴らす（よる）」で、カメラの許可とQRの読み取りまで確かめます。テストは記録に入りません。</p></div></li>
+  </ol>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>毎日の使い方</h2>
+  <div class="card">
+    <p style="margin:0 0 8px"><b>夕方</b> トップの「おやすみアラームをセット」を押して、充電器に置きます。ねる時間の10分まえに鳴り、チェックするまで10分おきに鳴ります。よるのQRを読み取ると、そのまま朝のアラームがセットされます。</p>
+    <p style="margin:0"><b>朝</b> 鳴ったら、あさのQRのところまで行って読み取ります。止めるまでのタイムが記録され、ねていた時間も表示されます。</p>
+  </div>
+</div></section>
+
+<style>
+details{background:var(--card);border-radius:18px;padding:14px 20px;margin-bottom:10px;box-shadow:0 2px 0 var(--line)}
+summary{font-weight:700;cursor:pointer;min-height:32px}
+details p{margin:8px 0 0}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>よくある質問</h2>
+  <details><summary>鳴らなかった</summary><p>画面が消えていた、アプリを閉じていた、音量が0やマナーモードだった、のどれかがほとんどです。夕方に「おやすみアラームをセット」（チェックしない日は「おやすみモードにする」）を押したかも確認してください。トップに、今夜鳴らない理由が出ている場合もあります。</p></details>
+  <details><summary>記録はどこに保存されますか</summary><p>そのスマホのブラウザの中だけです。どこにも送信されません。ブラウザのデータを消したり、ホーム画面のアイコンを消したりすると記録も消えます。</p></details>
+  <details><summary>インターネットは必要ですか</summary><p>最初にひらくときだけ必要です。一度ひらけば、電波がなくても使えます（文字の形やQRの読み取りの仕組みを最初に取りこみます）。</p></details>
+  <details><summary>カメラがひらかない</summary><p>カメラの許可をたずねられたら「許可」を選んでください。それでもひらかないときは「写真でよみとる」から撮影しても止められます。</p></details>
+  <details><summary>旅行の日など、おやすみチェックをしない日は</summary><p>トップの「きょうはおやすみチェックなしで...」から、暗証番号を入れて朝のアラームだけセットできます。</p></details>
+</div></section>
+
+<style>
+#share{background:var(--navy);color:#fff}
+#share .box{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:22px;align-items:center}
+#shareQr{background:#fff;border-radius:18px;padding:12px;aspect-ratio:1}
+#shareQr svg{width:100%;height:auto;display:block}
+#shareUrl{font-family:"M PLUS Rounded 1c",sans-serif;word-break:break-all;background:rgba(255,255,255,.12);border-radius:12px;padding:8px 12px;margin:8px 0 12px}
+#share .btn{background:var(--sun);color:#1d2150}
+@media(max-width:560px){#share .box{grid-template-columns:1fr}#shareQr{max-width:220px;margin:0 auto;width:100%}}
+</style>
+<section id="share" class="band"><div class="wrap">
+  <h2>このアラームを教える</h2>
+  <div class="box">
+    <div id="shareQr"></div>
+    <div>
+      <p style="margin:0">このQRを古いスマホのカメラで読み取ると、アラームがひらきます。知り合いに教えるときは、下のアドレスを送ってください。</p>
+      <div id="shareUrl"></div>
+      <button class="btn" id="copyBtn">アドレスをコピー</button> <span id="copied" style="font-weight:700"></span>
+    </div>
+  </div>
+</div></section>
+
+<footer class="band" style="padding-top:18px"><div class="wrap sub">無料・広告なし。記録やQRの中身はどこにも送信されません。ページの表示のため、文字の形（Google Fonts）とQRの読み取り・作成の仕組み（jsDelivr）を読みこみます。</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+const url=new URL('./',location.href).href;
+document.getElementById('shareUrl').textContent=url;
+try{const q=qrcode(0,'M');q.addData(url);q.make();document.getElementById('shareQr').innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){document.getElementById('shareQr').textContent='QRを表示できませんでした'}
+document.getElementById('copyBtn').addEventListener('click',async()=>{const m=document.getElementById('copied');
+  try{await navigator.clipboard.writeText(url);m.textContent='コピーしました'}catch(e){m.textContent='上のアドレスを長押ししてコピーしてください'}});
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>

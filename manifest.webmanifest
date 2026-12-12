@@ -1,0 +1,17 @@
+{
+  "name": "おはようQRアラーム",
+  "short_name": "QRアラーム",
+  "description": "QRコードを読み取らないと止まらない、子ども向けの早寝早起きアラーム",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#26285a",
+  "theme_color": "#26285a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
