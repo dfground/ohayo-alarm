@@ -67,26 +67,20 @@ nav a{flex:none;color:#fff;text-decoration:none;padding:8px 16px;border-radius:9
 .chip[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#3a2300}
 .field{display:grid;gap:6px;margin-bottom:16px}.field>span{font-weight:700}
 input[type=time],input[type=text],input[type=password],select{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:6px 14px;width:100%}
-input[type=time]{font-family:"M PLUS Rounded 1c",sans-serif;font-size:28px}
+.tm{font-family:"M PLUS Rounded 1c",sans-serif;font-size:28px}
+.times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#nameOv{background:var(--bg);z-index:30}#nameOv input{font-size:22px;text-align:center;max-width:320px}
 </style>
 <section id="set" class="band"><div class="wrap">
   <h2>アラームのせってい</h2>
-  <div class="grid2">
-    <div class="card">
-      <label class="field"><span>おきる時間</span><input type="time" id="tIn"></label>
-      <div class="field"><span>鳴らす曜日</span><div class="days" id="days"></div></div>
+  <div class="card" style="max-width:640px">
+    <div class="times">
+      <label class="field"><span>おきる時間</span><input type="text" id="tIn" class="tm" inputmode="numeric" autocomplete="off" placeholder="7:00" maxlength="5"></label>
+      <label class="field"><span>ねる時間</span><input type="text" id="btIn" class="tm" inputmode="numeric" autocomplete="off" placeholder="20:30" maxlength="5"></label>
     </div>
-    <div class="card">
-      <label class="field"><span>なまえ</span><input type="text" id="nameIn" maxlength="12" placeholder="なまえ"></label>
-      <label class="field"><span>アラームの音</span><select id="sndIn"><option value="melody">ドミソのメロディ</option><option value="beep">ピピピッ</option><option value="bell">ベル</option></select></label>
-      <label class="field"><span>めざすタイム（これより早く止めたら金スタンプ）</span><select id="tgIn"><option value="60">1分</option><option value="120">2分</option><option value="180">3分</option><option value="300">5分</option><option value="600">10分</option></select></label>
-    </div>
-    <div class="card" id="bedCard">
-      <div class="field"><span>おやすみチェック</span><div class="row" style="margin:0"><button class="btn ghost" id="bedTest">ためしに鳴らす（よる）</button></div></div>
-      <label class="field"><span>ねる時間（この10分まえに鳴ります）</span><input type="time" id="btIn"></label>
-      <div class="field"><span>チェックする曜日（つぎの日に学校や園がある夜）</span><div class="days" id="bdays"></div></div>
-      <p class="sub" style="margin:0">ねる時間までに、ねるへやのQRをよみとれたら金のおつきさま。チェックするまで10分おきに鳴ります。</p>
-    </div>
+    <div class="field"><span>おきる曜日</span><div class="days" id="days"></div></div>
+    <p class="sub" style="margin:0 0 12px">えらんだ曜日の朝にアラームが鳴り、その前の晩（ねる時間の10分まえ）におやすみチェックのアラームが鳴ります。</p>
+    <div class="row" style="margin:0"><button class="btn ghost" id="bedTest">ためしに鳴らす（よる）</button></div>
   </div>
 </div></section>
 
@@ -152,7 +146,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 <section id="qr" class="band" style="padding-top:0"><div class="wrap">
   <h2>QRコード</h2>
   <div class="grid2" id="qrCards"></div>
-  <p class="sub">QRを印刷するか、スクリーンショットして別の端末に表示して貼ります。手持ちの商品のQRコードを登録することもできます。あさとよるは別のQRにしてください。</p>
+  <p class="sub">QRコードは決まっているので、設定はいりません。「大きく表示」から印刷するか、スクリーンショットして別の端末に表示して、それぞれの場所に貼ってください。</p>
 </div></section>
 
 <style>
@@ -253,6 +247,13 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
   <div id="resMsg" style="max-width:420px"></div>
   <button class="btn" id="resClose">きろくをみる</button>
 </div>
+<div class="ov" id="nameOv">
+  <h2 style="margin:0">はじめまして！</h2>
+  <p style="margin:0">アラームをつかう人の なまえを おしえてね</p>
+  <input type="text" id="nameFirst" maxlength="12" placeholder="なまえ" autocomplete="off">
+  <p class="sub" style="margin:0">あとから かえることは できません</p>
+  <button class="btn" id="nameOk">けってい</button>
+</div>
 <div class="ov modal" id="pinOv"><div class="card"><div id="pinT" style="font-weight:900"></div><div class="dots" id="pinDots"></div><div class="pad" id="pad"></div></div></div>
 <div class="ov modal" id="askOv"><div class="card"><p id="askT" style="margin-top:0"></p><div class="row" style="justify-content:flex-end"><button class="btn ghost" id="askNo">やめる</button><button class="btn" id="askYes">OK</button></div></div></div>
 <div class="ov" id="bigqr"><div id="bigqrIn"></div><div id="bigqrName" style="font-size:22px;font-weight:900"></div><button class="btn" id="bigClose">とじる</button></div>
@@ -287,7 +288,12 @@ const BED0={on:true,time:'20:30',days:[true,true,true,true,true,false,false],tar
 let S={name:'',time:'06:30',days:[false,true,true,true,true,true,false],target:180,code:'',bcode:'',pin:'0000',sound:'melody',bed:{...BED0},upd:0};
 let R=[];
 try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o){Object.assign(S,o.s||{});R=Array.isArray(o.r)?o.r:[]}}catch(e){}
-const fixS=()=>{S.bed=Object.assign({...BED0},S.bed||{},{on:true});if(!Array.isArray(S.bed.days)||S.bed.days.length!==7)S.bed.days=[...BED0.days]};fixS();
+// 読み取るQRは固定（あさ: おはようQR、よる: おやすみQR）。設定やバックアップの内容にかかわらず、いつもこれを使う
+const FIXED_QR={code:'OHAYO-QR-D79DA113F83B',bcode:'OYASUMI-QR-5DEFA885D0DA'};
+// アラーム音はドミソのメロディ、めざすタイムは10分に固定
+// 曜日は「おきる曜日」1つだけ。おやすみチェックは、その前の晩に鳴らす
+const bedDaysFrom=d=>d.map((_,i)=>!!d[(i+1)%7]);
+const fixS=()=>{S.code=FIXED_QR.code;S.bcode=FIXED_QR.bcode;S.sound='melody';S.target=600;if(S.bed)S.bed.days=bedDaysFrom(S.days);S.bed=Object.assign({...BED0},S.bed||{},{on:true});if(!Array.isArray(S.bed.days)||S.bed.days.length!==7)S.bed.days=[...BED0.days]};fixS();
 const save=()=>{try{localStorage.setItem(K,JSON.stringify({s:S,r:R}))}catch(e){}};
 const pad2=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
@@ -328,20 +334,28 @@ const setB=(k,v)=>setS('bed',{...S.bed,[k]:v});
 
 // form
 const chips=el=>el.innerHTML=[...WD].map((w,i)=>`<button class="chip" data-i="${i}" aria-pressed="false">${w}</button>`).join('');
-chips($('#days'));chips($('#bdays'));
-$('#days').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const d=[...S.days];d[+b.dataset.i]=!d[+b.dataset.i];setS('days',d);fillForm()});
-$('#bdays').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const d=[...S.bed.days];d[+b.dataset.i]=!d[+b.dataset.i];setB('days',d);fillForm()});
-function fillForm(){$('#tIn').value=S.time;$('#nameIn').value=S.name;$('#sndIn').value=S.sound;$('#tgIn').value=String(S.target);$('#pinIn').value=S.pin;
-  $('#btIn').value=S.bed.time;
-  $('#days').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',S.days[+b.dataset.i]));
-  $('#bdays').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',S.bed.days[+b.dataset.i]))}
-const onT=e=>{const v=e.target.value;if(v&&v!==S.time){setS('time',v);if(armed)nextAt=nextAlarm(new Date())}};
-$('#tIn').addEventListener('change',onT);$('#tIn').addEventListener('input',onT);
-const onBT=e=>{const v=e.target.value;if(v&&v!==S.bed.time){setB('time',v);if(eveOn)eveAt=bedInst()}};
-$('#btIn').addEventListener('change',onBT);$('#btIn').addEventListener('input',onBT);
-$('#nameIn').addEventListener('input',e=>setS('name',e.target.value.trim()));
-$('#sndIn').addEventListener('change',e=>setS('sound',e.target.value));
-$('#tgIn').addEventListener('change',e=>setS('target',+e.target.value));
+chips($('#days'));
+$('#days').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const d=[...S.days];d[+b.dataset.i]=!d[+b.dataset.i];S.days=d;fixS();setS('bed',{...S.bed});fillForm()});
+function fillForm(){$('#tIn').value=showTime(S.time);$('#pinIn').value=S.pin;
+  $('#btIn').value=showTime(S.bed.time);
+  $('#days').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',S.days[+b.dataset.i]));}
+// 時刻は数字で入力（7:00 / 700 / 7 / 2030 など）。たもつ形は "07:00"
+function parseTime(v){v=String(v||'').trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[：.．]/g,':');
+  let h,m;const a=v.match(/^(\d{1,2}):(\d{1,2})$/),b=v.match(/^(\d{1,4})$/);
+  if(a){h=+a[1];m=+a[2]}else if(b){const d=b[1];if(d.length<=2){h=+d;m=0}else{h=+d.slice(0,d.length-2);m=+d.slice(-2)}}else return null;
+  if(h>23||m>59)return null;return pad2(h)+':'+pad2(m)}
+const showTime=t=>{const[h,m]=String(t).split(':');return (+h)+':'+m};
+const onT=e=>{const t=parseTime(e.target.value);if(!t){toast('7:00 のように入れてね');e.target.value=showTime(S.time);return}
+  e.target.value=showTime(t);if(t!==S.time){setS('time',t);if(armed)nextAt=nextAlarm(new Date())}};
+$('#tIn').addEventListener('change',onT);
+const onBT=e=>{const t=parseTime(e.target.value);if(!t){toast('20:30 のように入れてね');e.target.value=showTime(S.bed.time);return}
+  e.target.value=showTime(t);if(t!==S.bed.time){setB('time',t);if(eveOn)eveAt=bedInst()}};
+$('#btIn').addEventListener('change',onBT);
+[$('#tIn'),$('#btIn')].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')i.blur()}));
+// なまえは、はじめて開いたときに1回だけ入れる
+function askName(){if(S.name)return;show('#nameOv',true);setTimeout(()=>{try{$('#nameFirst').focus()}catch(e){}},300)}
+$('#nameOk').addEventListener('click',()=>{const v=$('#nameFirst').value.trim();if(!v){toast('なまえを いれてね');return}setS('name',v);show('#nameOv',false);toast(v+'、よろしくね！')});
+$('#nameFirst').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)$('#nameOk').click()});
 $('#pinIn').addEventListener('change',e=>{const v=e.target.value;if(/^\d{4}$/.test(v)){setS('pin',v);toast('あんしょうばんごうを変えました')}else{e.target.value=S.pin;toast('4けたの数字にしてください')}});
 
 // sound (WAV so it plays even when Web Audio is muted)
@@ -385,7 +399,7 @@ function armNight(){const n=nextAlarm(new Date());if(!n){toast('鳴らす曜日�
 $('#armBtn').addEventListener('click',()=>{
   if(NAT){nativeArm();return}
   if(needQR('code','さきにあさのQRコードを登録してね'))return;
-  const tv=$('#tIn').value;if(tv&&tv!==S.time)setS('time',tv);
+  const tv=parseTime($('#tIn').value);if(tv&&tv!==S.time)setS('time',tv);
   const md_=mode();
   if(md_!=='night'&&needQR('bcode','さきによるのQRコードを登録してね'))return;
   unlock();wake();
@@ -505,11 +519,8 @@ $('#scanRing').addEventListener('click',()=>openScan(v=>{
 // QR cards
 const QK={code:{t:'あさのQR',w:'洗面所など、ふとんから出ないと届かない場所に貼る',p:'OHAYO-QR-',n:'おはようQR'},bcode:{t:'よるのQR',w:'ねるへやに貼る',p:'OYASUMI-QR-',n:'おやすみQR'}};
 function qrSvg(k){if(!S[k]||!window.qrcode)return '';try{const q=qrcode(0,'M');q.addData(S[k]);q.make();return q.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){return ''}}
-$('#qrCards').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const k=b.dataset.k,a=b.dataset.a,o=QK[k];
-  if(a==='reg')openScan(v=>{closeScan();if(v===S[k==='code'?'bcode':'code']){toast('あさとよるは別のQRにしてね');return}setS(k,v);toast(o.t+'を登録しました')});
-  if(a==='gen'){if(S[k]&&!(await ask('今の'+o.t+'は使えなくなります。あたらしいQRをつくりますか？')))return;
-    const r=new Uint8Array(6);crypto.getRandomValues(r);setS(k,o.p+[...r].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase());toast('あたらしい'+o.t+'をつくりました。貼りかえてね')}
-  if(a==='big'){const s=qrSvg(k);if(!s){toast('QRがまだありません');return}$('#bigqrIn').innerHTML=s;$('#bigqrName').textContent=(S.name||'')+' '+o.n;show('#bigqr',true)}});
+$('#qrCards').addEventListener('click',e=>{const b=e.target.closest('button[data-a="big"]');if(!b)return;const k=b.dataset.k,o=QK[k];
+  const sv=qrSvg(k);if(!sv){toast('QRを表示できませんでした');return}$('#bigqrIn').innerHTML=sv;$('#bigqrName').textContent=o.n;show('#bigqr',true)});
 $('#bigClose').addEventListener('click',()=>show('#bigqr',false));
 
 // dialogs
@@ -556,8 +567,8 @@ const col=g=>g===2?'var(--gold)':'var(--silver)';
 function render(){
   $('#recTitle').textContent=(S.name?S.name+'の':'')+'きろく';
   $('#qrCards').innerHTML=Object.entries(QK).map(([k,o])=>{const sv=qrSvg(k);return `<div class="card qrc"><div class="qri">${sv||'まだ登録されていません'}</div><div>
-    <h3 style="margin:0">${o.t}</h3><p class="sub" style="margin:4px 0 0">${o.w}</p><p style="margin:6px 0 0;font-weight:700">${S[k]?'登録ずみ':'まだありません'}</p>
-    <div class="row"><button class="btn" data-a="gen" data-k="${k}">あたらしくつくる</button><button class="btn ghost" data-a="reg" data-k="${k}">手持ちのQRを登録</button><button class="btn ghost" data-a="big" data-k="${k}">大きく表示</button></div></div></div>`}).join('');
+    <h3 style="margin:0">${o.t}</h3><p class="sub" style="margin:4px 0 0">${o.w}</p>
+    <div class="row"><button class="btn ghost" data-a="big" data-k="${k}">大きく表示</button></div></div></div>`}).join('');
   const tile=(k,lab)=>{const T=titleState(k),L=LVS[k],li=T.lvl,pr=li<5?Math.round(T.pts/STEP[li]*100):100;
     return `<div class="stat"><div class="l">${lab}</div><div class="ti"><img src="${timg(k,li)}" alt="" width="56" height="56" onerror="this.style.display='none'"><div class="v" style="font-size:22px;font-weight:900">${L[li]}</div></div><div class="lvbar"><i style="width:${pr}%"></i></div><div class="l" style="margin-top:4px">${li<5?'あと'+T.need+'日 金をとると つぎのしょうごう':'さいこうランク！ このままキープしよう'}${li>0&&T.miss===MISS_DOWN-1?'<br><b style="color:var(--sun)">あと1回のがすと 1つさがるよ</b>':''}</div></div>`};
   $('#stats').innerHTML=tile('wake','あさのしょうごう')+tile('bed','よるのしょうごう')+`
@@ -692,7 +703,7 @@ if(NAT){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){takeRing();natRefresh()}});
 }
 
-fillForm();render();
+fillForm();render();askName();
 }
 </script>
 </body>
