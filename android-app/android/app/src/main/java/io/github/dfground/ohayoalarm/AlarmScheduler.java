@@ -34,11 +34,11 @@ public final class AlarmScheduler {
 
     static void setItems(Context c, JSONArray items) { write(c, K_ITEMS, items); }
 
-    static void addTest(Context c, String kind, long at) {
+    static void addTest(Context c, String kind, long at, String sound) {
         JSONArray t = read(c, K_TESTS);
         try {
             JSONObject o = new JSONObject();
-            o.put("at", at); o.put("kind", kind); o.put("test", true);
+            o.put("at", at); o.put("kind", kind); o.put("test", true); o.put("sound", sound);
             t.put(o);
         } catch (Exception ignored) {}
         write(c, K_TESTS, t);
@@ -78,6 +78,7 @@ public final class AlarmScheduler {
             i.putExtra("kind", o.optString("kind", "wake"));
             i.putExtra("at", o.optLong("at"));
             i.putExtra("test", o.optBoolean("test", false));
+            i.putExtra("sound", o.optString("sound", "melody"));
         }
         return PendingIntent.getBroadcast(c, REQ_FIRE, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
