@@ -95,12 +95,9 @@ input[type=time],input[type=text],input[type=password],select{min-height:48px;bo
 @media(max-width:520px){.zukan{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ti{display:flex;gap:12px;align-items:center;margin:8px 0}.ti img{width:56px;height:56px;border-radius:50%;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
 .lvbar{height:10px;border-radius:9px;background:rgba(255,255,255,.2);margin-top:8px;overflow:hidden}.lvbar i{display:block;height:100%;background:var(--sun)}
-.rank{list-style:none;margin:0;padding:0}
-.rank li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px dashed var(--line)}
-.rank li.me{background:light-dark(#fff1d6,#2b2f5c);border-radius:12px}
-.medal{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:var(--line)}
-.m1{background:var(--gold);color:#3a2300}.m2{background:#c9ced9;color:#2c3040}.m3{background:#d99560;color:#3a1d00}
-.rank .t{font-size:22px;white-space:nowrap}
+.best{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 2px;border-bottom:1px dashed var(--line)}
+.best:last-child{border-bottom:0}.best .v{font-size:30px;line-height:1.1;white-space:nowrap;text-align:right}.best .v small{font-size:16px}
+.best .k{font-weight:700}.best .w{grid-column:1/-1;font-size:13px;color:var(--sub)}
 .wk{display:grid;grid-template-columns:76px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
 .wk .tr{position:relative;height:22px;background:var(--line);border-radius:11px}
 .wk .tr i{position:absolute;inset:0 auto 0 0;border-radius:11px}
@@ -124,7 +121,7 @@ input[type=time],input[type=text],input[type=password],select{min-height:48px;bo
     <div class="sub" style="margin-bottom:8px">あさ</div><div class="zukan" id="zkW"></div>
     <div class="sub" style="margin:14px 0 8px">よる</div><div class="zukan" id="zkB"></div></div>
   <div class="grid2">
-    <div class="card"><h3 style="margin:0 0 6px">あさのランキング</h3><div class="sub">鳴ってからQRで止めるまでのタイム（はやい順）</div><ol class="rank" id="rank"></ol></div>
+    <div class="card"><h3 style="margin:0 0 6px">さいこうきろく</h3><div id="best"></div></div>
     <div class="card"><h3 style="margin:0 0 6px">この7日間（よる）</h3><div class="sub">ねる時間までにチェックできたかどうか</div><div id="bweek"></div></div>
     <div class="card"><h3 style="margin:0 0 6px">この7日間（あさ）</h3><div class="sub">赤い線がめざすタイム</div><div id="week"></div></div>
   </div>
@@ -530,11 +527,11 @@ const LVS={wake:['ねぼすけたまご','おめざめひよこ','ぴよぴよ�
   bed:['よふかしこうさぎ','おねむうさぎ','すやすやドリーマー','ほしぞらうさぎ','つきあかりのみみっこ','ふわふわムーンラビット']};
 const STEP=[2,3,5,10,20];
 const MISS_DOWN=3;
-function titleState(k){const b=bestByDay(k);let lvl=0,pts=0,run=0,max=0,miss=0;
+function titleState(k){const b=bestByDay(k);let lvl=0,pts=0,run=0,max=0,miss=0,best=0,bestDate='';
   Object.keys(b).sort().forEach(d=>{const g=b[d].g;if(g<0)return;
-    if(g===2){run++;miss=0;if(lvl<5){pts++;if(pts>=STEP[lvl]){lvl++;pts=0;if(lvl>max)max=lvl}}}
+    if(g===2){run++;miss=0;if(run>best){best=run;bestDate=d}if(lvl<5){pts++;if(pts>=STEP[lvl]){lvl++;pts=0;if(lvl>max)max=lvl}}}
     else{run=0;miss++;if(miss>=MISS_DOWN){if(lvl>0)lvl--;pts=0;miss=0}}});
-  return {lvl,pts,need:lvl<5?STEP[lvl]-pts:0,run,max,miss}}
+  return {lvl,pts,need:lvl<5?STEP[lvl]-pts:0,run,max,miss,best,bestDate}}
 const streak=k=>titleState(k).run;
 const timg=(k,i)=>'titles/'+k+'-'+(i+1)+'.jpg';
 const ranked=k=>ofK(k).filter(r=>r.by==='qr').sort((a,b)=>a.sec-b.sec||a.start-b.start);
@@ -560,9 +557,12 @@ function render(){
     :`<div class="lock"><div class="q${k==='bed'?' n':''}" aria-hidden="true">?</div>？？？</div>`).join('')};
   $('#zkW').innerHTML=zk('wake');$('#zkB').innerHTML=zk('bed');
   const tk=dkey(new Date());
-  const rk=ranked('wake').slice(0,10);
-  $('#rank').innerHTML=rk.length?rk.map((r,i)=>`<li class="${r.date===tk?'me':''}"><span class="medal num ${i<3?'m'+(i+1):''}">${i+1}</span><span>${md(r.date)}<br><span class="sub">${hm(r.start)}に鳴った</span></span><span class="t num">${ms(r.sec)}</span></li>`).join('')
-    :'<li class="empty" style="display:block">まだきろくがありません。あしたの朝、さいしょのきろくをつくろう！</li>';
+  // さいこうきろく: あさの最速、あさ・よるの連続金の最長
+  const fast=ranked('wake')[0],TW=titleState('wake'),TB=titleState('bed');
+  const brow=(k,v,w)=>`<div class="best"><span class="k">${k}</span><span class="v num">${v}</span><span class="w">${w}</span></div>`;
+  $('#best').innerHTML=brow('あさ　とめるまでの さいそく',fast?ms(fast.sec):'--',fast?md(fast.date)+' '+hm(fast.start)+'に鳴ったとき':'まだきろくがありません')
+    +brow('あさ　金の れんぞく さいこう',TW.best?TW.best+'<small> 日</small>':'--',TW.best?md(TW.bestDate)+' まで（いまは '+TW.run+'日）':'金スタンプをつづけてとろう')
+    +brow('よる　金の れんぞく さいこう',TB.best?TB.best+'<small> 日</small>':'--',TB.best?md(TB.bestDate)+' まで（いまは '+TB.run+'日）':'金のおつきさまをつづけてとろう');
   const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return dkey(d)});
   const by=bestByDay('wake'),bb=bestByDay('bed'),mx=Math.max(S.target*1.5,...days.map(k=>by[k]?by[k].sec:0));
   $('#bweek').innerHTML=days.map(k=>{const r=ofK('bed').filter(x=>x.date===k).sort((x,y)=>(recOk('bed',y)-recOk('bed',x))||(x.at-y.at))[0];
@@ -595,7 +595,9 @@ function showResult(rec,sec,before,kind){
   const rk=ranked(kind),pos=rk.findIndex(r=>r.id===rec.id)+1,lv=titleState(kind).lvl,ok=recOk(kind,rec);
   if(bed)$('#resHead').textContent=nm+(ok?'ねる時間にまにあった！':'おやすみチェックできた！');
   else $('#resHead').textContent=nm+jp(sec)+'でおきられた！';
-  if(!bed){if(pos===1&&rk.length>1)B.push('しんきろく！');B.push('ランキング '+pos+'い / '+rk.length+'かい')}
+  {const R0=R;R=R.filter(x=>x.id!==rec.id);const pb=titleState(kind).best;R=R0;const T=titleState(kind);
+    if(!bed&&pos===1&&rk.length>1)B.push('さいそくきろく！');
+    if(T.best>pb&&T.best>=2)B.push('れんぞく さいこうきろく！')}
   B.push(bed?(ok?'金のおつきさま':'銀のおつきさま'):(ok?'金スタンプ':'銀スタンプ'));
   const st=streak(kind);if(st>=2)B.push(st+'日れんぞく');
   $('#resBadges').innerHTML=B.map(b=>`<span class="badge">${esc(b)}</span>`).join('');
