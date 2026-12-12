@@ -6,7 +6,7 @@ let html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const libs=[['https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js','qrcode-generator/qrcode.js','lib/qrcode.js'],
             ['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','jsqr/dist/jsQR.js','lib/jsQR.js']];
 for(const [url,src,dst] of libs){
-  if(!html.includes(url))throw new Error('script url not found: '+url);
+  if(!html.includes(url))continue; // 使っていないライブラリは入れない
   html=html.replace(url,dst);
   fs.copyFileSync(path.join(__dirname,'..','node_modules',src),path.join(www,dst));
 }
