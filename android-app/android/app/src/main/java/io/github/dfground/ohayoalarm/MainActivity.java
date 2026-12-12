@@ -1,6 +1,7 @@
 package io.github.dfground.ohayoalarm;
 
 import android.content.Intent;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
@@ -17,6 +18,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AlarmPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        // 音量ボタンでアラームの音量を調整できるようにする
+        setVolumeControlStream(AudioManager.STREAM_ALARM);
         // アラームで起動されたときの処理は BridgeActivity.load() が onNewIntent 経由で呼ぶ
     }
 
