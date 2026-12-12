@@ -642,7 +642,7 @@ $('#bkRestore').addEventListener('click',async()=>{let o;
 let natSched='';const natSeen=new Set();
 function natItems(){const out=[],now=Date.now();if(!NAT||S.off)return out;
   const[h,m]=S.time.split(':').map(Number);
-  if(S.code)for(let i=0;i<8;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d.getTime()>now&&S.days[d.getDay()])out.push({at:d.getTime(),kind:'wake'})}
+  if(S.code)for(let i=0;i<8;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d.getTime()>now&&S.days[d.getDay()])out.push({at:d.getTime(),kind:'wake',sound:S.sound})}
   if(S.bcode){const[bh,bm]=S.bed.time.split(':').map(Number);
     for(let i=-1;i<8;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(bh,bm,0,0);const t=d.getTime();
       if(!S.bed.days[d.getDay()]||bedDone(t)||S.skipBed===dkey(d))continue;
@@ -664,7 +664,7 @@ function onNativeRing(o){if(!o||!o.kind||!o.at||natSeen.has(o.at))return;natSeen
   ring(o.kind==='bed'?'bed':'wake',!!o.test,o.test?Date.now():o.at)}
 function nativeArm(){const m=mode();if(m==='night'){toast('アラームは時間になると自動で鳴ります');return}
   if(needQR('bcode','さきによるのQRコードを登録してね'))return;eveAt=bedInst();openScan(bedScan)}
-function nativeTest(kind){NAT.testRing({kind,sec:10}).then(()=>toast('10びょうごに鳴ります。画面を消して待ってみてね')).catch(()=>toast('ためしに鳴らせませんでした'))}
+function nativeTest(kind){NAT.testRing({kind,sec:10,sound:S.sound}).then(()=>toast('10びょうごに鳴ります。画面を消して待ってみてね')).catch(()=>toast('ためしに鳴らせませんでした'))}
 function nativeHero(m,bt){const b=$('#armBtn');b.style.display=m==='night'?'none':'';b.textContent='おやすみチェック';
   if(S.off)$('#nextTxt').textContent='お休み中';
   $('#heroNote').textContent=S.off?'アラームはお休み中です（「おうちの人へ」でもどせます）'
