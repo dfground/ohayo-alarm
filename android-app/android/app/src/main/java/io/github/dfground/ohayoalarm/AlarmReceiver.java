@@ -12,10 +12,11 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (kind == null) kind = "wake";
         long at = in.getLongExtra("at", System.currentTimeMillis());
         boolean test = in.getBooleanExtra("test", false);
+        String sound = in.getStringExtra("sound");
         AlarmScheduler.prune(c, at);
         // 電源が切れていたなどで3時間以上おくれたものは鳴らさない
         if (System.currentTimeMillis() - at < 3L * 3600_000L) {
-            AlarmNotifier.ring(c, kind, at, test);
+            AlarmNotifier.ring(c, kind, at, test, sound);
         }
         AlarmScheduler.scheduleNext(c);
     }

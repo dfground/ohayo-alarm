@@ -50,6 +50,7 @@ public class AlarmPlugin extends Plugin {
                     JSONObject c = new JSONObject();
                     c.put("at", o.optLong("at"));
                     c.put("kind", "bed".equals(o.optString("kind")) ? "bed" : "wake");
+                    c.put("sound", AlarmNotifier.wakeSound(o.optString("sound")));
                     clean.put(c);
                 } catch (Exception ignored) {}
             }
@@ -67,7 +68,8 @@ public class AlarmPlugin extends Plugin {
     public void testRing(PluginCall call) {
         int sec = call.getInt("sec", 10);
         String kind = "bed".equals(call.getString("kind")) ? "bed" : "wake";
-        AlarmScheduler.addTest(getContext(), kind, System.currentTimeMillis() + sec * 1000L);
+        AlarmScheduler.addTest(getContext(), kind, System.currentTimeMillis() + sec * 1000L,
+                AlarmNotifier.wakeSound(call.getString("sound")));
         AlarmScheduler.scheduleNext(getContext());
         call.resolve();
     }

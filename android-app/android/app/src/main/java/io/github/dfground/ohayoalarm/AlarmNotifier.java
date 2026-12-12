@@ -7,7 +7,6 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
-import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
@@ -17,33 +16,49 @@ import org.json.JSONObject;
 /** 全画面のアラーム通知を出す。音は通知が消えるまでくりかえし鳴る */
 public final class AlarmNotifier {
     static final String ACTION_RING = "io.github.dfground.ohayoalarm.RING";
-    static final String CH_WAKE = "wake_alarm_v1";
-    static final String CH_BED = "bed_alarm_v1";
+    static final String[] WAKE_SOUNDS = {"melody", "beep", "bell"};
+    static final String CH_BED = "bed_night_v2";
     static final int NOTIF_ID = 7;
     static final String K_PENDING = "pending";
     private static final int REQ_RING = 2001;
 
     private AlarmNotifier() {}
 
+    static String wakeSound(String s) {
+        for (String w : WAKE_SOUNDS) if (w.equals(s)) return w;
+        return "melody";
+    }
+
+    static String wakeChannel(String sound) { return "wake_" + wakeSound(sound) + "_v2"; }
+
+    private static Uri raw(Context c, String name) {
+        return Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + name);
+    }
+
+    /** 音ごとに通知チャンネルを作る（チャンネルの音はあとから変えられないため） */
     static void ensureChannels(Context c) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
+        // 以前の版のチャンネル（スマホ標準の音）は消す
+        nm.deleteNotificationChannel("wake_alarm_v1");
+        nm.deleteNotificationChannel("bed_alarm_v1");
         AudioAttributes aa = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-        Uri wakeSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-        if (wakeSound == null) wakeSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-        NotificationChannel w = new NotificationChannel(CH_WAKE, "あさのアラーム", NotificationManager.IMPORTANCE_HIGH);
-        w.setDescription("あさのQRを読み取るまで鳴りつづけます");
-        w.setSound(wakeSound, aa);
-        w.enableVibration(true);
-        w.setVibrationPattern(new long[]{0, 600, 400, 600});
-        w.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        nm.createNotificationChannel(w);
-        Uri bedSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        String[] labels = {"ドミソのメロディ", "ピピピッ", "ベル"};
+        for (int i = 0; i < WAKE_SOUNDS.length; i++) {
+            NotificationChannel w = new NotificationChannel(wakeChannel(WAKE_SOUNDS[i]),
+                    "あさのアラーム（" + labels[i] + "）", NotificationManager.IMPORTANCE_HIGH);
+            w.setDescription("あさのQRを読み取るまで鳴りつづけます");
+            w.setSound(raw(c, "alarm_" + WAKE_SOUNDS[i]), aa);
+            w.enableVibration(true);
+            w.setVibrationPattern(new long[]{0, 600, 400, 600});
+            w.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            nm.createNotificationChannel(w);
+        }
         NotificationChannel b = new NotificationChannel(CH_BED, "おやすみアラーム", NotificationManager.IMPORTANCE_HIGH);
         b.setDescription("ねる時間の10分まえから、チェックするまで10分おきに鳴ります");
-        b.setSound(bedSound, aa);
+        b.setSound(raw(c, "alarm_night"), aa);
         b.enableVibration(false);
         b.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(b);
@@ -56,13 +71,13 @@ public final class AlarmNotifier {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
     }
 
-    static void ring(Context c, String kind, long at, boolean test) {
+    static void ring(Context c, String kind, long at, boolean test, String sound) {
         ensureChannels(c);
         savePending(c, kind, at, test);
         boolean bed = "bed".equals(kind);
         PendingIntent full = PendingIntent.getActivity(c, REQ_RING, ringIntent(c, kind, at, test),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        NotificationCompat.Builder nb = new NotificationCompat.Builder(c, bed ? CH_BED : CH_WAKE)
+        NotificationCompat.Builder nb = new NotificationCompat.Builder(c, bed ? CH_BED : wakeChannel(sound))
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle(bed ? "そろそろねるじかんだよ" : "おはよう！")
                 .setContentText(bed ? "ねるへやのQRコードをよみとろう" : "あさのQRコードをよみとってとめよう")
