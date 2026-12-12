@@ -26,7 +26,13 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # ubuntu-latest には Android SDK が最初から入っている（ANDROID_HOME も設定済み）。足りない部品だけ入れる
+      - name: Android SDK の部品をそろえる
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+          node --version && java -version
 
       - name: Web の画面をアプリに取りこむ
         working-directory: android-app
