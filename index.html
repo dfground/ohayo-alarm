@@ -175,6 +175,13 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
     <h3 style="margin:0 0 6px">きろくの一覧</h3>
     <div class="scroll"><table><thead><tr><th>日付</th><th>しゅるい</th><th>時刻</th><th class="r">タイム</th><th>とめ方</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
   </div>
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px">きろくのバックアップ</h3>
+    <p class="sub" style="margin:0 0 10px">設定（QRコードもふくむ）と きろくを、文字としてコピーできます。べつのブラウザやアプリに移すときは、移し先でここに貼りつけて「復元」を押してください。</p>
+    <div class="row" style="margin-top:0"><button class="btn" id="bkCopy">バックアップをコピー</button></div>
+    <textarea id="bkText" rows="4" style="width:100%;margin-top:12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:inherit;padding:10px;font:14px/1.5 monospace" placeholder="ここにバックアップを貼りつけ"></textarea>
+    <div class="row"><button class="btn ghost" id="bkRestore">バックアップから復元</button></div>
+  </div>
 </div></section>
 
 <style>
@@ -589,6 +596,21 @@ $('#resClose').addEventListener('click',()=>{clearTimeout(resT);show('#result',f
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('#conf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
   const cols=['#ffad3b','#e8483b','#f2b705','#26285a','#7cc6ff'],P=Array.from({length:120},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,v:2+Math.random()*3,r:Math.random()*6,s:5+Math.random()*6,c:cols[Math.floor(Math.random()*5)]}));
   let f=0;const step=()=>{x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.x+=Math.sin((f+p.r)/12);x.fillStyle=p.c;x.fillRect(p.x,p.y,p.s,p.s*.6)});if(++f<240)requestAnimationFrame(step);else x.clearRect(0,0,c.width,c.height)};step()}
+
+// backup / restore
+const bkData=()=>JSON.stringify({app:'ohayo-qr-alarm',v:1,at:Date.now(),s:S,r:R});
+$('#bkCopy').addEventListener('click',async()=>{const t=bkData();$('#bkText').value=t;
+  try{await navigator.clipboard.writeText(t);toast('コピーしました。移し先で貼りつけてください')}
+  catch(e){$('#bkText').select();toast('下の文字を長押しして、すべてコピーしてください')}});
+$('#bkRestore').addEventListener('click',async()=>{let o;
+  try{o=JSON.parse($('#bkText').value.trim())}catch(e){toast('バックアップの文字がこわれています');return}
+  if(!o||o.app!=='ohayo-qr-alarm'||typeof o.s!=='object'||!Array.isArray(o.r)){toast('このアラームのバックアップではありません');return}
+  if(!(await pinAsk('バックアップから復元')))return;
+  if(!(await ask('設定をバックアップの内容におきかえ、きろく'+o.r.length+'件を足します（同じきろくは重なりません）。よろしいですか？')))return;
+  const ids=new Set(R.map(r=>r.id));let n=0;
+  o.r.forEach(r=>{if(r&&typeof r.id==='string'&&typeof r.date==='string'&&!ids.has(r.id)){R.push(r);ids.add(r.id);n++}});
+  Object.assign(S,o.s);fixS();S.upd=Date.now();save();push('settings',{kind:'settings',...S});R.forEach(r=>push(r.id,{kind:'rec',...r}));
+  fillForm();render();$('#bkText').value='';toast('復元しました（きろく'+n+'件を追加）')});
 
 fillForm();render();
 }
