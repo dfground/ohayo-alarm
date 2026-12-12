@@ -267,6 +267,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
   <div id="scanBox"><video id="vid" playsinline muted autoplay></video><div id="scanFrame"></div></div>
   <div id="scanMsg"></div>
   <div class="row" style="justify-content:center">
+    <button class="btn ghost" id="torchBtn" style="display:none">ライトを消す</button>
     <label class="btn ghost" for="camPhoto" id="photoLbl" style="display:none">写真でよみとる</label>
     <input type="file" id="camPhoto" accept="image/*" capture="environment">
     <button class="btn" id="scanClose">とじる</button>
@@ -474,9 +475,16 @@ async function openScan(cb){scanCb=cb;show('#scan',true);$('#photoLbl').style.di
     if(!scanCb){stopCam();return}
     const v=$('#vid');v.srcObject=stream;await v.play().catch(()=>{});
     if(!bd&&'BarcodeDetector' in window){try{bd=new BarcodeDetector({formats:['qr_code']})}catch(e){bd=null}}
-    smsg('QRコードをオレンジのわくの中にうつしてね');loop()}
+    smsg('QRコードをオレンジのわくの中にうつしてね');loop();autoTorch()}
   catch(e){stopCam();$('#photoLbl').style.display='';smsg('このページではカメラを直接ひらけませんでした。「写真でよみとる」を押してQRを撮ってね')}}
-function stopCam(){clearTimeout(scanT);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('#vid').srcObject=null}
+// カメラにライトがあれば、読み取りのあいだ自動でつける（ボタンで消せる）
+let torchOn=false;
+function torchTrack(){const tr=stream&&stream.getVideoTracks()[0];if(!tr||!tr.getCapabilities)return null;try{return tr.getCapabilities().torch?tr:null}catch(e){return null}}
+async function setTorch(on){const tr=torchTrack();if(!tr)return false;
+  try{await tr.applyConstraints({advanced:[{torch:on}]});torchOn=on;$('#torchBtn').textContent=on?'ライトを消す':'ライトをつける';return true}catch(e){return false}}
+function autoTorch(tries=0){if(!stream)return;if(torchTrack()){$('#torchBtn').style.display='';setTorch(true)}else if(tries<4)setTimeout(()=>autoTorch(tries+1),400)}
+$('#torchBtn').addEventListener('click',()=>setTorch(!torchOn));
+function stopCam(){torchOn=false;$('#torchBtn').style.display='none';clearTimeout(scanT);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('#vid').srcObject=null}
 function closeScan(){stopCam();scanCb=null;show('#scan',false)}
 function loop(){scanT=setTimeout(async()=>{if(!stream)return;const v=$('#vid');
   if(v.readyState>=2&&v.videoWidth&&!busy){busy=true;let val=null;
