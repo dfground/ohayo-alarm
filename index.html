@@ -588,7 +588,10 @@ function render(){
     :'<tr><td colspan="6" class="empty">まだきろくがありません</td></tr>';
   tick();syncNative()}
 $('#hist').addEventListener('click',async e=>{const b=e.target.closest('.x');if(!b)return;const r=R.find(x=>x.id===b.dataset.id);if(!r)return;
-  if(await ask(md(r.date)+' の'+(isBed(r)?'よる':'あさ')+'のきろくをけしますか？')){R=R.filter(x=>x.id!==r.id);save();drop(r.id);render()}});
+  if(await ask(md(r.date)+' の'+(isBed(r)?'よる':'あさ')+'のきろくをけしますか？')){R=R.filter(x=>x.id!==r.id);
+    // けしたよるは「チェックなし」を自動でつけなおさない（直近60日分だけおぼえておく）
+    if(isBed(r)){const n=(S.noMiss||[]).filter(k=>k!==r.date&&pk(k)>Date.now()-60*864e5);n.push(r.date);S.noMiss=n;S.upd=Date.now();push('settings',{kind:'settings',...S})}
+    save();drop(r.id);render()}});
 
 // result
 let resKind='wake',resT=0;
@@ -655,7 +658,7 @@ function syncNative(){if(!NAT)return;if(!S.natSince){S.natSince=Date.now();save(
 // アプリになってから、ねる時間を4時間すぎてもチェックがない夜は「チェックなし」として記録
 function natMissCheck(){if(S.off||!S.natSince)return;let add=false;const[bh,bm]=S.bed.time.split(':').map(Number);
   for(let i=-2;i<=0;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(bh,bm,0,0);const t=d.getTime();
-    if(!S.bed.days[d.getDay()]||t<S.natSince||S.skipBed===dkey(d)||bedDone(t)||Date.now()<=t+4*3600e3)continue;
+    if(!S.bed.days[d.getDay()]||t<S.natSince||S.skipBed===dkey(d)||bedDone(t)||Date.now()<=t+4*3600e3||(S.noMiss||[]).includes(dkey(d)))continue;
     const rec={id:'b'+(t+4*3600e3),type:'bed',date:dkey(d),start:t,at:null,diff:null,by:'none'};R.push(rec);push(rec.id,{kind:'rec',...rec});add=true}
   if(add){save();render()}}
 function onNativeRing(o){if(!o||!o.kind||!o.at||natSeen.has(o.at))return;natSeen.add(o.at);
