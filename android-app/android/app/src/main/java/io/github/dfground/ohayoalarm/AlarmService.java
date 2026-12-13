@@ -74,7 +74,7 @@ public class AlarmService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        play(bed ? "alarm_night" : "alarm_" + AlarmNotifier.wakeSound(sound), !bed);
+        play("alarm_" + AlarmNotifier.soundName(sound, bed ? "night" : "melody"), !bed);
         handler.removeCallbacks(stopper);
         handler.postDelayed(stopper, bed ? BED_LENGTH : MAX_LENGTH);
         return START_NOT_STICKY;

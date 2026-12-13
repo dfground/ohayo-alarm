@@ -69,6 +69,7 @@ nav a{flex:none;color:#fff;text-decoration:none;padding:8px 16px;border-radius:9
 input[type=time],input[type=text],input[type=password],select{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:6px 14px;width:100%}
 .tm{font-family:"M PLUS Rounded 1c",sans-serif;font-size:28px}
 .times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#sndW,#sndB{font-size:15px;padding:6px 8px}
 #nameOv{background:var(--bg);z-index:30}#nameOv input{font-size:22px;text-align:center;max-width:320px}
 </style>
 <section id="set" class="band"><div class="wrap">
@@ -80,6 +81,10 @@ input[type=time],input[type=text],input[type=password],select{min-height:48px;bo
     </div>
     <div class="field"><span>おきる曜日</span><div class="days" id="days"></div></div>
     <p class="sub" style="margin:0 0 12px">えらんだ曜日の朝にアラームが鳴り、その前の晩（ねる時間の10分まえ）におやすみチェックのアラームが鳴ります。</p>
+    <div class="times">
+      <div class="field"><span>あさのおと</span><select id="sndW"></select><button class="btn ghost" data-play="w" style="min-height:40px;font-size:14px">きいてみる</button></div>
+      <div class="field"><span>よるのおと</span><select id="sndB"></select><button class="btn ghost" data-play="b" style="min-height:40px;font-size:14px">きいてみる</button></div>
+    </div>
     <div class="row" style="margin:0"><button class="btn ghost" id="bedTest">ためしに鳴らす（よる）</button></div>
   </div>
 </div></section>
@@ -272,7 +277,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const K='qralarm.v1',WD='日月火水木金土';
-const BED0={on:true,time:'20:30',days:[true,true,true,true,true,false,false],target:300};
+const BED0={on:true,time:'20:30',days:[true,true,true,true,true,false,false],target:300,sound:'night'};
+// えらべる音（あさ・よる共通）
+const SOUNDS=[['melody','ドミソのメロディ'],['beep','ピピピッ'],['bell','ベル'],['night','やさしいおと']];
+const okSound=(v,d)=>SOUNDS.some(x=>x[0]===v)?v:d;
 let S={name:'',time:'06:30',days:[false,true,true,true,true,true,false],target:180,code:'',bcode:'',pin:'0000',sound:'melody',bed:{...BED0},upd:0};
 let R=[];
 try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o){Object.assign(S,o.s||{});R=Array.isArray(o.r)?o.r:[]}}catch(e){}
@@ -281,7 +289,7 @@ const FIXED_QR={code:'OHAYO-QR-D79DA113F83B',bcode:'OYASUMI-QR-5DEFA885D0DA'};
 // アラーム音はドミソのメロディ、めざすタイムは10分に固定
 // 曜日は「おきる曜日」1つだけ。おやすみチェックは、その前の晩に鳴らす
 const bedDaysFrom=d=>d.map((_,i)=>!!d[(i+1)%7]);
-const fixS=()=>{S.code=FIXED_QR.code;S.bcode=FIXED_QR.bcode;S.sound='melody';S.target=600;if(S.bed)S.bed.days=bedDaysFrom(S.days);S.bed=Object.assign({...BED0},S.bed||{},{on:true});if(!Array.isArray(S.bed.days)||S.bed.days.length!==7)S.bed.days=[...BED0.days]};fixS();
+const fixS=()=>{S.code=FIXED_QR.code;S.bcode=FIXED_QR.bcode;S.sound=okSound(S.sound,'melody');S.target=600;if(S.bed){S.bed.days=bedDaysFrom(S.days);S.bed.sound=okSound(S.bed.sound,'night')}S.bed=Object.assign({...BED0},S.bed||{},{on:true});if(!Array.isArray(S.bed.days)||S.bed.days.length!==7)S.bed.days=[...BED0.days]};fixS();
 const save=()=>{try{localStorage.setItem(K,JSON.stringify({s:S,r:R}))}catch(e){}};
 const pad2=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
@@ -324,7 +332,13 @@ const setB=(k,v)=>setS('bed',{...S.bed,[k]:v});
 const chips=el=>el.innerHTML=[...WD].map((w,i)=>`<button class="chip" data-i="${i}" aria-pressed="false">${w}</button>`).join('');
 chips($('#days'));
 $('#days').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const d=[...S.days];d[+b.dataset.i]=!d[+b.dataset.i];S.days=d;fixS();setS('bed',{...S.bed});fillForm()});
-function fillForm(){$('#tIn').value=showTime(S.time);$('#pinIn').value=S.pin;
+['sndW','sndB'].forEach(id=>$('#'+id).innerHTML=SOUNDS.map(([v,l])=>`<option value="${v}">${l}</option>`).join(''));
+$('#sndW').addEventListener('change',e=>setS('sound',okSound(e.target.value,'melody')));
+$('#sndB').addEventListener('change',e=>setB('sound',okSound(e.target.value,'night')));
+let prevT=0;
+$('#set').addEventListener('click',e=>{const b=e.target.closest('button[data-play]');if(!b||ringing)return;
+  au.src=snd(b.dataset.play==='w'?S.sound:S.bed.sound);au.volume=.8;au.currentTime=0;au.play().catch(()=>{});clearTimeout(prevT);prevT=setTimeout(()=>{if(!ringing){au.pause();au.src=silent}},3500)});
+function fillForm(){$('#sndW').value=S.sound;$('#sndB').value=S.bed.sound;$('#tIn').value=showTime(S.time);$('#pinIn').value=S.pin;
   $('#btIn').value=showTime(S.bed.time);
   $('#days').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',S.days[+b.dataset.i]));}
 // 時刻は数字で入力（7:00 / 700 / 7 / 2030 など）。たもつ形は "07:00"
@@ -433,7 +447,7 @@ function ring(kind,test,startAt){ringing={start:startAt||Date.now(),test,kind,mu
   $('#ringName').textContent=(S.name?S.name+'、':'')+(bed?'おやすみのじかんだよ':'おはよう！');
   $('#ringHint').textContent=bed?'ねるへやのQRコードをよみとろう':'はってあるQRコードをとりにいこう';
   $('#ringMsg').textContent=test?'テストだよ。きろくには入りません':'';
-  if(!NAT){au.src=snd(bed?'night':S.sound);au.volume=bed?.3:.35;au.play().catch(()=>{$('#ringMsg').textContent='画面をタップすると音が鳴ります'})}
+  if(!NAT){au.src=snd(bed?S.bed.sound:S.sound);au.volume=bed?.3:.35;au.play().catch(()=>{$('#ringMsg').textContent='画面をタップすると音が鳴ります'})}
   if(bed)$('#ringEl').textContent='';
   clearInterval(ringTick);ringTick=setInterval(()=>{if(!ringing)return;const s=Math.floor((Date.now()-ringing.start)/1000);if(!bed)$('#ringEl').textContent=ms(s);
     if(NAT||ringing.muted)return;au.volume=bed?Math.min(.6,.3+s/120):Math.min(1,.35+s/40);if(au.paused)au.play().catch(()=>{});
@@ -650,7 +664,7 @@ function natItems(){const out=[],now=Date.now();if(!NAT||S.off)return out;
   if(S.bcode){const[bh,bm]=S.bed.time.split(':').map(Number);
     for(let i=-1;i<8;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(bh,bm,0,0);const t=d.getTime();
       if(!S.bed.days[d.getDay()]||bedDone(t)||S.skipBed===dkey(d))continue;
-      for(let j=-1;j<24;j++){const a=t+j*EVERY;if(a>now)out.push({at:a,kind:'bed'})}}}
+      for(let j=-1;j<24;j++){const a=t+j*EVERY;if(a>now)out.push({at:a,kind:'bed',sound:S.bed.sound})}}}
   return out.sort((a,b)=>a.at-b.at)}
 function syncNative(){if(!NAT)return;if(!S.natSince){S.natSince=Date.now();save()}
   const it=natItems(),k=JSON.stringify(it);if(k===natSched)return;natSched=k;
@@ -668,7 +682,7 @@ function onNativeRing(o){if(!o||!o.kind||!o.at||natSeen.has(o.at))return;natSeen
   ring(o.kind==='bed'?'bed':'wake',!!o.test,o.test?Date.now():o.at)}
 function nativeArm(){const m=mode();if(m==='night'){toast('アラームは時間になると自動で鳴ります');return}
   if(needQR('bcode','さきによるのQRコードを登録してね'))return;eveAt=bedInst();openScan(bedScan)}
-function nativeTest(kind){NAT.testRing({kind,sec:10,sound:S.sound}).then(()=>toast('10びょうごに鳴ります。画面を消して待ってみてね')).catch(()=>toast('ためしに鳴らせませんでした'))}
+function nativeTest(kind){NAT.testRing({kind,sec:10,sound:kind==='bed'?S.bed.sound:S.sound}).then(()=>toast('10びょうごに鳴ります。画面を消して待ってみてね')).catch(()=>toast('ためしに鳴らせませんでした'))}
 function nativeHero(m,bt){const b=$('#armBtn');b.style.display=m==='night'?'none':'';b.textContent='おやすみチェック';
   if(S.off)$('#nextTxt').textContent='お休み中';
   $('#heroNote').textContent=S.off?'アラームはお休み中です（「おうちの人へ」でもどせます）'
