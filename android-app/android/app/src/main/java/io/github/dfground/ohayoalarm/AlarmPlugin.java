@@ -74,6 +74,13 @@ public class AlarmPlugin extends Plugin {
         call.resolve();
     }
 
+    /** 音とふるえだけ止める（アラームの画面はそのまま） */
+    @PluginMethod
+    public void muteSound(PluginCall call) {
+        AlarmService.stop(getContext());
+        call.resolve();
+    }
+
     /** アラームの音と通知を止める */
     @PluginMethod
     public void stopSound(PluginCall call) {
