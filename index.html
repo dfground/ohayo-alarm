@@ -579,11 +579,10 @@ function render(){
     :`<div class="lock"><div class="q${k==='bed'?' n':''}" aria-hidden="true">?</div>？？？</div>`).join('')};
   $('#zkW').innerHTML=zk('wake');$('#zkB').innerHTML=zk('bed');
   const tk=dkey(new Date());
-  // さいこうきろく: あさの最速、あさ・よるの連続金の最長
-  const fast=ranked('wake')[0],TW=titleState('wake'),TB=titleState('bed');
+  // さいこうきろく: あさ・よるの連続金の最長
+  const TW=titleState('wake'),TB=titleState('bed');
   const brow=(k,v,w)=>`<div class="best"><span class="k">${k}</span><span class="v num">${v}</span><span class="w">${w}</span></div>`;
-  $('#best').innerHTML=brow('あさ　とめるまでの さいそく',fast?ms(fast.sec):'--',fast?md(fast.date)+' '+hm(fast.start)+'に鳴ったとき':'まだきろくがありません')
-    +brow('あさ　金の れんぞく さいこう',TW.best?TW.best+'<small> 日</small>':'--',TW.best?md(TW.bestDate)+' まで（いまは '+TW.run+'日）':'金スタンプをつづけてとろう')
+  $('#best').innerHTML=brow('あさ　金の れんぞく さいこう',TW.best?TW.best+'<small> 日</small>':'--',TW.best?md(TW.bestDate)+' まで（いまは '+TW.run+'日）':'金スタンプをつづけてとろう')
     +brow('よる　金の れんぞく さいこう',TB.best?TB.best+'<small> 日</small>':'--',TB.best?md(TB.bestDate)+' まで（いまは '+TB.run+'日）':'金のおつきさまをつづけてとろう');
   const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return dkey(d)});
   const by=bestByDay('wake'),bb=bestByDay('bed'),mx=Math.max(S.target*1.5,...days.map(k=>by[k]?by[k].sec:0));
@@ -621,7 +620,6 @@ function showResult(rec,sec,before,kind){
   if(bed)$('#resHead').textContent=nm+(ok?'ねる時間にまにあった！':'おやすみチェックできた！');
   else $('#resHead').textContent=nm+jp(sec)+'でおきられた！';
   {const R0=R;R=R.filter(x=>x.id!==rec.id);const pb=titleState(kind).best;R=R0;const T=titleState(kind);
-    if(!bed&&pos===1&&rk.length>1)B.push('さいそくきろく！');
     if(T.best>pb&&T.best>=2)B.push('れんぞく さいこうきろく！')}
   B.push(bed?(ok?'金のおつきさま':'銀のおつきさま'):(ok?'金スタンプ':'銀スタンプ'));
   const st=streak(kind);if(st>=2)B.push(st+'日れんぞく');
@@ -634,7 +632,7 @@ function showResult(rec,sec,before,kind){
   else{if(!msg)msg=ok?'めざすタイムより早い！このちょうしでいこう。':'おきられたね。あしたは '+jp(S.target)+' いないをめざそう！';
     const lb=R.filter(r=>isBed(r)&&r.at&&r.at<rec.start&&rec.start-r.at<16*3600e3).sort((a,b)=>b.at-a.at)[0];
     if(lb){const mi=Math.round((rec.start-lb.at)/60000);msg+=' ねていた時間は'+Math.floor(mi/60)+'じかん'+(mi%60)+'ふん。'}}
-  $('#resMsg').textContent=msg;open();if(ok||up||(!bed&&pos===1))confetti()}
+  $('#resMsg').textContent=msg;open();if(ok||up)confetti()}
 $('#resClose').addEventListener('click',()=>{clearTimeout(resT);show('#result',false);if(!(resKind==='bed'&&armed))location.hash='rec'});
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('#conf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
   const cols=['#ffad3b','#e8483b','#f2b705','#26285a','#7cc6ff'],P=Array.from({length:120},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,v:2+Math.random()*3,r:Math.random()*6,s:5+Math.random()*6,c:cols[Math.floor(Math.random()*5)]}));
