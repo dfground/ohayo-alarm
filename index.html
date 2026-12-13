@@ -211,6 +211,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
   <div class="num" id="nNow">--:--</div>
   <div id="nNext"></div>
   <div class="sub" id="nWake" style="color:#332222"></div>
+  <button class="btn" id="nEarly" style="display:none;margin-top:20px;background:var(--sun);color:#1d2150">おはようチェック</button>
   <button class="btn ghost" id="disarmBtn" style="margin-top:30px;color:#3a2626">おやすみモードをやめる</button>
 </div>
 <div class="ov" id="eve">
@@ -399,6 +400,7 @@ const needQR=(k,msg)=>{if(S[k])return false;toast(msg);return true};
 function armNight(){const n=nextAlarm(new Date());if(!n){toast('鳴らす曜日をえらんでね');return false}
   nextAt=n;armed=true;show('#night',true);tick();return true}
 $('#armBtn').addEventListener('click',()=>{
+  if(earlyWakeT()){earlyWake();return}
   if(NAT){nativeArm();return}
   if(needQR('code','さきにあさのQRコードを登録してね'))return;
   const tv=parseTime($('#tIn').value);if(tv&&tv!==S.time)setS('time',tv);
@@ -429,6 +431,7 @@ function tick(){const n=new Date(),t=n.getHours()+':'+pad2(n.getMinutes());
     :m==='late'?'おやすみの時間をすぎたよ。ねるへやのQRをよみとろう。そのまま朝のアラームがセットされます。'
     :'ねるまえに押して、画面をつけたまま充電器へ。鳴ったら、はってあるQRをとりにいこう。';
   if(NAT){nativeHero(m,bt);natMissCheck()}
+  earlyHero();
   if(!NAT&&eveOn&&eveAt){const k=slotOf(eveAt);
     if(Date.now()-eveAt>4*3600e3){eveOn=false;show('#eve',false);
       if(!bedDone(eveAt)){const rec={id:'b'+Date.now(),type:'bed',date:dkey(new Date(eveAt)),start:eveAt,at:null,diff:null,by:'none'};R.push(rec);save();push(rec.id,{kind:'rec',...rec});render()}
@@ -541,7 +544,7 @@ const ofK=k=>R.filter(r=>k==='bed'?isBed(r):!isBed(r));
 const bedOk=r=>r.by!=='none'&&(r.diff!=null?r.diff<=0:r.sec<=S.bed.target);
 const diffTxt=d=>d==null?'-':d<=-60?Math.floor(-d/60)+'分まえ':d<=0?'まにあった':Math.ceil(d/60)+'分おくれ';
 const recOk=(k,r)=>r.by==='qr'&&(k==='bed'?bedOk(r):r.sec<=S.target);
-function bestByDay(k){const b={};ofK(k).forEach(r=>{const g=recOk(k,r)?2:r.by==='parent'?-1:r.by==='none'?0:1;if(!b[r.date]||g>b[r.date].g||(g===b[r.date].g&&r.sec<b[r.date].sec))b[r.date]={g,sec:r.sec,by:r.by}});return b}
+function bestByDay(k){const b={};ofK(k).forEach(r=>{const g=recOk(k,r)?2:r.by==='parent'?-1:r.by==='none'?0:1;if(!b[r.date]||g>b[r.date].g||(g===b[r.date].g&&r.sec<b[r.date].sec))b[r.date]={g,sec:r.sec,by:r.by,early:!!r.early}});return b}
 // 称号: 記録のある日だけを順に見る（記録のない日・おうちの人が止めた日は数えない）
 // 金の日ごとに1点。STEP[lvl] 点たまると1つ上がる。金をのがした日は点が増えないだけ
 // 金をのがした日が3回つづくと1つ下がり、たまっていた点は0にもどる
@@ -590,14 +593,14 @@ function render(){
     if(!r)return `<div class="bw"><span>${md(k)}</span><span></span><span class="sub">-</span><span></span></div>`;const ok=recOk('bed',r);
     if(r.by==='none')return `<div class="bw"><span>${md(k)}</span><span></span><span class="sub">チェックなし</span><span></span></div>`;
     return `<div class="bw"><span>${md(k)}</span>${r.by==='parent'?'<span></span>':moonIcon(col(ok?2:1)).replace('class="mo" ','')}<span>${hm(r.at||r.start)}にチェック${r.by==='parent'?'（おうちの人）':''}</span><span class="ok" style="color:${ok?'inherit':'var(--sub)'}">${bedTxt(r)}</span></div>`}).join('');
-  $('#week').innerHTML=days.map(k=>{const x=by[k];return `<div class="wk"><span>${md(k)}</span><span class="tr">${x&&x.g>0?`<i style="width:${Math.max(3,x.sec/mx*100)}%;background:${col(x.g)}"></i>`:''}<b class="tg" style="left:${S.target/mx*100}%"></b></span><span class="s num">${x?(x.by==='parent'?'おうち':ms(x.sec)):'-'}</span></div>`}).join('');
+  $('#week').innerHTML=days.map(k=>{const x=by[k];return `<div class="wk"><span>${md(k)}</span><span class="tr">${x&&x.g>0?`<i style="width:${Math.max(3,x.sec/mx*100)}%;background:${col(x.g)}"></i>`:''}<b class="tg" style="left:${S.target/mx*100}%"></b></span><span class="s num">${x?(x.by==='parent'?'おうち':x.early?'じぶんで':ms(x.sec)):'-'}</span></div>`}).join('');
   const y=calM.getFullYear(),m=calM.getMonth(),f=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
   $('#calT').textContent=y+'年'+(m+1)+'月';
   let h=[...WD].map(w=>`<div class="h">${w}</div>`).join('')+'<div></div>'.repeat(f);
   for(let d=1;d<=n;d++){const k=y+'-'+pad2(m+1)+'-'+pad2(d),x=by[k],z=bb[k];h+=`<div class="d ${k===tk?'today':''}"><span>${d}</span>${x&&x.g>0?sunIcon(col(x.g)):''}${z&&z.g?moonIcon(col(z.g)):''}</div>`}
   $('#cal').innerHTML=h;
   const hs=R.slice().sort((a,b)=>(b.at||b.start)-(a.at||a.start));
-  $('#hist').innerHTML=hs.length?hs.map(r=>`<tr><td>${md(r.date)}</td><td>${isBed(r)?'よる':'あさ'}</td><td class="num">${hm(r.at||r.start)}</td><td class="r num">${isBed(r)?bedTxt(r):ms(r.sec)}</td><td>${r.by==='qr'?'QR':r.by==='none'?'-':'おうちの人'}</td><td class="r"><button class="x" data-id="${esc(r.id)}" aria-label="けす">けす</button></td></tr>`).join('')
+  $('#hist').innerHTML=hs.length?hs.map(r=>`<tr><td>${md(r.date)}</td><td>${isBed(r)?'よる':'あさ'}</td><td class="num">${hm(r.at||r.start)}</td><td class="r num">${isBed(r)?bedTxt(r):r.early?'じぶんで':ms(r.sec)}</td><td>${r.by==='qr'?'QR':r.by==='none'?'-':'おうちの人'}</td><td class="r"><button class="x" data-id="${esc(r.id)}" aria-label="けす">けす</button></td></tr>`).join('')
     :'<tr><td colspan="6" class="empty">まだきろくがありません</td></tr>';
   tick();syncNative()}
 $('#hist').addEventListener('click',async e=>{const b=e.target.closest('.x');if(!b)return;const r=R.find(x=>x.id===b.dataset.id);if(!r)return;
@@ -618,7 +621,8 @@ function showResult(rec,sec,before,kind){
   if(rec.by==='parent'){$('#resHead').textContent='おうちの人がとめました';$('#resMsg').textContent=(bed?nxt:'')+'きょうはノーカウント（しょうごうは そのまま）。つぎはじぶんでQRをよみとってみよう！';open();return}
   const rk=ranked(kind),pos=rk.findIndex(r=>r.id===rec.id)+1,lv=titleState(kind).lvl,ok=recOk(kind,rec);
   if(bed)$('#resHead').textContent=nm+(ok?'ねる時間にまにあった！':'おやすみチェックできた！');
-  else $('#resHead').textContent=nm+jp(sec)+'でおきられた！';
+  else $('#resHead').textContent=nm+(rec.early?'じぶんで おきられた！':jp(sec)+'でおきられた！');
+  if(rec.early)$('#resEl').textContent='おはよう！';
   {const R0=R;R=R.filter(x=>x.id!==rec.id);const pb=titleState(kind).best;R=R0;const T=titleState(kind);
     if(T.best>pb&&T.best>=2)B.push('れんぞく さいこうきろく！')}
   B.push(bed?(ok?'金のおつきさま':'銀のおつきさま'):(ok?'金スタンプ':'銀スタンプ'));
@@ -629,7 +633,7 @@ function showResult(rec,sec,before,kind){
   let msg=up?(bed?'よる':'あさ')+'のしょうごうが「'+LVS[kind][lv]+'」になったよ！'+(fresh?' ずかんに あたらしい しょうごうが ふえたよ！':''):down?(bed?'よる':'あさ')+'のしょうごうが「'+LVS[kind][lv]+'」にもどっちゃった。また金をあつめて とりもどそう！':warn?'あと1回のがすと しょうごうが1つさがっちゃう。つぎはがんばろう！':'';
   if(up){const im=$('#resImg');im.onerror=()=>{im.style.display='none'};im.src=timg(kind,lv);im.style.display=''}
   if(bed)msg+=(msg?' ':'')+(ok?'':'あしたは '+hm(rec.start)+' までにチェックしよう。')+nxt+'おやすみなさい。';
-  else{if(!msg)msg=ok?'めざすタイムより早い！このちょうしでいこう。':'おきられたね。あしたは '+jp(S.target)+' いないをめざそう！';
+  else{if(!msg)msg=rec.early?'アラームより さきに おきられたね！':ok?'めざすタイムより早い！このちょうしでいこう。':'おきられたね。あしたは '+jp(S.target)+' いないをめざそう！';
     const lb=R.filter(r=>isBed(r)&&r.at&&r.at<rec.start&&rec.start-r.at<16*3600e3).sort((a,b)=>b.at-a.at)[0];
     if(lb){const mi=Math.round((rec.start-lb.at)/60000);msg+=' ねていた時間は'+Math.floor(mi/60)+'じかん'+(mi%60)+'ふん。'}}
   $('#resMsg').textContent=msg;open();if(ok||up)confetti()}
@@ -653,12 +657,29 @@ $('#bkRestore').addEventListener('click',async()=>{let o;
   Object.assign(S,o.s);fixS();S.upd=Date.now();save();push('settings',{kind:'settings',...S});R.forEach(r=>push(r.id,{kind:'rec',...r}));
   fillForm();render();$('#bkText').value='';toast('復元しました（きろく'+n+'件を追加）')});
 
+// アラームより早く起きたとき: アラームの30分まえから「おはようチェック」できる ---
+const EARLY=30*60e3;
+const wakeDone=k=>R.some(r=>!isBed(r)&&r.date===k);
+// いま読み取れる朝のアラーム時刻（30分まえ ~ 鳴る時刻まで、まだ記録がない朝）
+function earlyWakeT(now=Date.now()){if(S.off||ringing)return null;const[h,m]=S.time.split(':').map(Number);const d=new Date(now);d.setHours(h,m,0,0);
+  const t=d.getTime();if(!S.days[d.getDay()]||now<t-EARLY||now>=t||wakeDone(dkey(d)))return null;return t}
+function earlyHero(){const t=earlyWakeT();$('#nEarly').style.display=t?'':'none';if(!t)return;
+  const b=$('#armBtn');b.style.display='';b.textContent='おはようチェック';$('#skipBed').style.display='none';
+  $('#heroNote').textContent='アラームは'+hm(t)+'。もう おきたなら、あさのQRをよみとろう！'}
+function earlyWake(){const t=earlyWakeT();if(!t)return;
+  openScan(v=>{if(v!==S.code){smsg('ちがうQRだよ。あさのQRをさがそう');return}const t2=earlyWakeT();closeScan();if(!t2)return;
+    const now=Date.now(),rec={id:'r'+t2,date:dkey(new Date(t2)),start:now,sec:0,early:true,by:'qr'};
+    const before=titleState('wake').lvl;R.push(rec);save();push(rec.id,{kind:'rec',...rec});
+    if(armed){armed=false;au.pause();au.src=silent;show('#night',false);relWake()}
+    render();showResult(rec,0,before,'wake')})}
+$('#nEarly').addEventListener('click',e=>{e.stopPropagation();earlyWake()});
+
 // Android アプリ ---
 // アラームの予定（あさ: 8日分、よる: ねる時間の10分まえから4時間、10分おき）をシステムに渡す
 let natSched='';const natSeen=new Set();
 function natItems(){const out=[],now=Date.now();if(!NAT||S.off)return out;
   const[h,m]=S.time.split(':').map(Number);
-  if(S.code)for(let i=0;i<8;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d.getTime()>now&&S.days[d.getDay()])out.push({at:d.getTime(),kind:'wake',sound:S.sound})}
+  if(S.code)for(let i=0;i<8;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d.getTime()>now&&S.days[d.getDay()]&&!wakeDone(dkey(d)))out.push({at:d.getTime(),kind:'wake',sound:S.sound})}
   if(S.bcode){const[bh,bm]=S.bed.time.split(':').map(Number);
     for(let i=-1;i<8;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(bh,bm,0,0);const t=d.getTime();
       if(!S.bed.days[d.getDay()]||bedDone(t)||S.skipBed===dkey(d))continue;
