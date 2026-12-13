@@ -452,7 +452,7 @@ function finishBed(by){const r=ringing,now=Date.now();
   eveOn=false;show('#eve',false);
   const before=titleState('bed').lvl;const rec={id:'b'+now,type:'bed',date:dkey(new Date(t)),start:t,at:now,diff,by};
   R.push(rec);save();push(rec.id,{kind:'rec',...rec});
-  if(NAT){if(!r)NAT.stopSound().catch(()=>{})}else{au.src=silent;au.play().catch(()=>{});armNight()}
+  if(NAT){if(!r)NAT.stopSound().catch(()=>{});nextAt=nextAlarm(new Date())}else{au.src=silent;au.play().catch(()=>{});armNight()}
   render();showResult(rec,diff,before,'bed')}
 const bedScan=v=>{if(v!==S.bcode){smsg('ちがうQRだよ。ねるへやのQRをさがそう');return}closeScan();finishBed('qr')};
 // 音だけ止める: アラームの画面とタイマーはそのまま。QRを読み取ると、いつもどおり止まって記録される
