@@ -224,7 +224,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
   <div id="ringHint">はってあるQRコードをとりにいこう</div>
   <button class="btn go" id="scanRing">QRをよみとる</button>
   <div id="ringMsg" style="font-weight:700;min-height:1.6em"></div>
-  <button class="btn ghost" id="parentStop" style="min-height:44px;font-size:14px">おうちの人がとめる</button>
+  <div class="row" style="justify-content:center;margin:0">
+    <button class="btn ghost" id="muteBtn" style="min-height:44px;font-size:14px">おとだけとめる（おうちの人）</button>
+    <button class="btn ghost" id="parentStop" style="min-height:44px;font-size:14px">おうちの人がとめる</button>
+  </div>
 </div>
 <div class="ov" id="result">
   <img id="resImg" alt="" width="160" height="160" style="display:none;border-radius:50%;box-shadow:0 6px 0 rgba(0,0,0,.15)">
@@ -425,7 +428,7 @@ function tick(){const n=new Date(),t=n.getHours()+':'+pad2(n.getMinutes());
 setInterval(tick,1000);
 
 // ringing
-function ring(kind,test,startAt){ringing={start:startAt||Date.now(),test,kind};const bed=kind==='bed';
+function ring(kind,test,startAt){ringing={start:startAt||Date.now(),test,kind,muted:false};$('#muteBtn').textContent='おとだけとめる（おうちの人）';$('#muteBtn').disabled=false;const bed=kind==='bed';
   ['#night','#eve','#result'].forEach(i=>show(i,false));$('#ring').classList.toggle('bed',bed);show('#ring',true);
   $('#ringName').textContent=(S.name?S.name+'、':'')+(bed?'おやすみのじかんだよ':'おはよう！');
   $('#ringHint').textContent=bed?'ねるへやのQRコードをよみとろう':'はってあるQRコードをとりにいこう';
@@ -433,9 +436,9 @@ function ring(kind,test,startAt){ringing={start:startAt||Date.now(),test,kind};c
   if(!NAT){au.src=snd(bed?'night':S.sound);au.volume=bed?.3:.35;au.play().catch(()=>{$('#ringMsg').textContent='画面をタップすると音が鳴ります'})}
   if(bed)$('#ringEl').textContent='';
   clearInterval(ringTick);ringTick=setInterval(()=>{if(!ringing)return;const s=Math.floor((Date.now()-ringing.start)/1000);if(!bed)$('#ringEl').textContent=ms(s);
-    if(NAT)return;au.volume=bed?Math.min(.6,.3+s/120):Math.min(1,.35+s/40);if(au.paused)au.play().catch(()=>{});
+    if(NAT||ringing.muted)return;au.volume=bed?Math.min(.6,.3+s/120):Math.min(1,.35+s/40);if(au.paused)au.play().catch(()=>{});
     if(!bed&&navigator.vibrate&&s%2===0)navigator.vibrate(600)},500)}
-$('#ring').addEventListener('click',()=>{if(!NAT&&ringing&&au.paused)au.play().catch(()=>{})});
+$('#ring').addEventListener('click',()=>{if(!NAT&&ringing&&!ringing.muted&&au.paused)au.play().catch(()=>{})});
 function silence(){clearInterval(ringTick);au.pause();au.src=silent;show('#ring',false);if(NAT)NAT.stopSound().catch(()=>{})}
 function stopRing(by){const r=ringing;if(!r)return;silence();ringing=null;armed=false;relWake();
   const sec=Math.max(1,Math.round((Date.now()-r.start)/1000));
@@ -452,6 +455,11 @@ function finishBed(by){const r=ringing,now=Date.now();
   if(NAT){if(!r)NAT.stopSound().catch(()=>{})}else{au.src=silent;au.play().catch(()=>{});armNight()}
   render();showResult(rec,diff,before,'bed')}
 const bedScan=v=>{if(v!==S.bcode){smsg('ちがうQRだよ。ねるへやのQRをさがそう');return}closeScan();finishBed('qr')};
+// 音だけ止める: アラームの画面とタイマーはそのまま。QRを読み取ると、いつもどおり止まって記録される
+$('#muteBtn').addEventListener('click',async e=>{e.stopPropagation();if(!ringing||ringing.muted)return;
+  if(!(await pinAsk('おとだけとめる'))||!ringing)return;
+  ringing.muted=true;if(NAT)NAT.muteSound().catch(()=>{});else au.pause();
+  $('#muteBtn').textContent='おとを とめています';$('#muteBtn').disabled=true;$('#ringMsg').textContent='おとを とめました。QRをよみとってね'});
 $('#parentStop').addEventListener('click',async e=>{e.stopPropagation();if(!ringing)return;
   if(await pinAsk('おうちの人がとめる')){if(ringing&&ringing.kind==='bed')finishBed('parent');else stopRing('parent')}});
 
@@ -494,7 +502,7 @@ function loop(){scanT=setTimeout(async()=>{if(!stream)return;const v=$('#vid');
   loop()},150)}
 $('#scanClose').addEventListener('click',closeScan);
 $('#camPhoto').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!scanCb)return;
-  if(ringing&&au.paused)au.play().catch(()=>{});smsg('よみとり中...');
+  if(ringing&&!ringing.muted&&au.paused)au.play().catch(()=>{});smsg('よみとり中...');
   try{const v=await readQR(f);if(v===null)smsg('QRがみつからないよ。ちかづいて、もういちど！');else scanCb(v)}catch(err){smsg('よみとりに失敗しました。もういちど撮ってね')}});
 $('#scanRing').addEventListener('click',()=>openScan(v=>{
   if(!ringing){closeScan();return}
