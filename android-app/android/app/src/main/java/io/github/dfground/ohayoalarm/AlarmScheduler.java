@@ -78,7 +78,7 @@ public final class AlarmScheduler {
             i.putExtra("kind", o.optString("kind", "wake"));
             i.putExtra("at", o.optLong("at"));
             i.putExtra("test", o.optBoolean("test", false));
-            i.putExtra("sound", o.optString("sound", "melody"));
+            i.putExtra("sound", o.optString("sound", ""));
         }
         return PendingIntent.getBroadcast(c, REQ_FIRE, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

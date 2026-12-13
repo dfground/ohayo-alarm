@@ -16,16 +16,18 @@ import org.json.JSONObject;
 /** 全画面のアラーム通知を出す。音は通知が消えるまでくりかえし鳴る */
 public final class AlarmNotifier {
     static final String ACTION_RING = "io.github.dfground.ohayoalarm.RING";
-    static final String[] WAKE_SOUNDS = {"melody", "beep", "bell"};
     static final int NOTIF_ID = 7;
     static final String K_PENDING = "pending";
     private static final int REQ_RING = 2001;
 
     private AlarmNotifier() {}
 
-    static String wakeSound(String s) {
-        for (String w : WAKE_SOUNDS) if (w.equals(s)) return w;
-        return "melody";
+    static final String[] SOUNDS = {"melody", "beep", "bell", "night"};
+
+    /** えらべる音の名前なら そのまま、ちがえば def を返す */
+    static String soundName(String s, String def) {
+        for (String w : SOUNDS) if (w.equals(s)) return w;
+        return def;
     }
 
     static final String CH_SCREEN = "alarm_screen_v3";
