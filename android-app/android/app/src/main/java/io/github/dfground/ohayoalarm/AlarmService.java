@@ -25,8 +25,8 @@ import androidx.core.app.ServiceCompat;
  * 音量ボタンはアラームの音量を変えるだけで、鳴りはじめの音量より下げられないようにする。
  */
 public class AlarmService extends Service {
-    private static final long MAX_LENGTH = 60L * 60_000L;          // あさは念のため最長60分で止める
-    private static final long BED_MAX = 4L * 3600_000L + 600_000L; // よるはチェックするまで鳴りつづける（終わりが分からないときは最長4時間10分）
+    private static final long MAX_LENGTH = 30L * 60_000L;   // あさは最長30分で止める
+    private static final long BED_MAX = 30L * 60_000L;      // よるも最長30分（鳴りはじめ＝ねる時間の10分まえから。終わりは end で受けとる）
     private MediaPlayer player;
     private Vibrator vibrator;
     private final Handler handler = new Handler(Looper.getMainLooper());
