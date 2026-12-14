@@ -212,6 +212,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
   <div id="nNext"></div>
   <div class="sub" id="nWake" style="color:#332222"></div>
   <button class="btn" id="nEarly" style="display:none;margin-top:20px;background:var(--sun);color:#1d2150">おはようチェック</button>
+  <div id="nEarlyWait" style="font-size:18px;margin:14px 0"></div>
   <button class="btn ghost" id="disarmBtn" style="margin-top:30px;color:#3a2626">おやすみモードをやめる</button>
 </div>
 <div class="ov" id="eve">
@@ -671,7 +672,17 @@ const wakeDone=k=>R.some(r=>!isBed(r)&&r.date===k);
 // いま読み取れる朝のアラーム時刻（30分まえ ~ 鳴る時刻まで、まだ記録がない朝）
 function earlyWakeT(now=Date.now()){if(S.off||ringing)return null;const[h,m]=S.time.split(':').map(Number);const d=new Date(now);d.setHours(h,m,0,0);
   const t=d.getTime();if(!S.days[d.getDay()]||now<t-EARLY||now>=t||wakeDone(dkey(d)))return null;return t}
-function earlyHero(){const t=earlyWakeT();$('#nEarly').style.display=t?'':'none';if(!t)return;
+// これから来る朝のアラーム（12時間以内、まだ30分まえになっていない、記録がない朝）
+function earlyWaitT(now=Date.now()){if(S.off||ringing)return null;const[h,m]=S.time.split(':').map(Number);
+  for(let i=0;i<2;i++){const d=new Date(now);d.setDate(d.getDate()+i);d.setHours(h,m,0,0);const t=d.getTime();
+    if(t<=now||t-now>12*3600e3)continue;if(!S.days[d.getDay()]||wakeDone(dkey(d))||now>=t-EARLY)return null;return t}
+  return null}
+function earlyHero(){const t=earlyWakeT();$('#nEarly').style.display=t?'':'none';
+  if(!t){const w=earlyWaitT(),msg=w?hm(w-EARLY)+'から おはようチェックできるよ':'';$('#nEarlyWait').textContent=msg;
+    // ホームの案内は、おやすみチェックが必要ないときだけ足す
+    if(msg&&mode()==='night'){const n=$('#heroNote');n.textContent=(n.textContent?n.textContent+' ':'')+msg+'。'}
+    return}
+  $('#nEarlyWait').textContent='';
   const b=$('#armBtn');b.style.display='';b.textContent='おはようチェック';$('#skipBed').style.display='none';
   $('#heroNote').textContent='アラームは'+hm(t)+'。もう おきたなら、あさのQRをよみとろう！'}
 function earlyWake(){const t=earlyWakeT();if(!t)return;
