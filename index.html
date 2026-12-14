@@ -385,7 +385,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 // schedule
 let armed=false,nextAt=null,eveOn=false,eveAt=null,eveSlot=-1,ringing=null,ringTick=null;
-const PRE=600e3,EVERY=600e3,BEDMAX=4*3600e3,RINGMAX=30*60e3; // 音はあさ・よるとも最長30分const EARLY=30*60e3; // おはよう・おやすみチェックは、設定時刻の30分まえから
+const PRE=600e3,EVERY=600e3,BEDMAX=4*3600e3,RINGMAX=30*60e3; // 音はあさ・よるとも最長30分
+const EARLY=30*60e3; // おはよう・おやすみチェックは、設定時刻の30分まえから
 const slotOf=(t,now=Date.now())=>now<t-PRE?-1:Math.floor((now-(t-PRE))/EVERY);
 function nextAlarm(from){const[h,m]=S.time.split(':').map(Number);for(let i=0;i<8;i++){const d=new Date(from);d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d>from&&(i===0||S.days[d.getDay()]))return d.getTime()}return null}
 // tonight's bedtime: the bedtime instance within 12h of now, on a chosen day
