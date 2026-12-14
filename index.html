@@ -390,6 +390,16 @@ const PRE=600e3,EVERY=600e3,BEDMAX=4*3600e3,RINGMAX=30*60e3; // 音はあさ・�
 const EARLY=30*60e3; // おはよう・おやすみチェックは、設定時刻の30分まえから
 const slotOf=(t,now=Date.now())=>now<t-PRE?-1:Math.floor((now-(t-PRE))/EVERY);
 function nextAlarm(from){const[h,m]=S.time.split(':').map(Number);for(let i=0;i<8;i++){const d=new Date(from);d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d>from&&(i===0||S.days[d.getDay()]))return d.getTime()}return null}
+// トップに出す「つぎのアラーム」: あさとおやすみのうち、いちばん近いもの（チェック済み・おやすみチェックなしの日は飛ばす）
+function nextAny(from=new Date()){const now=from.getTime();let best=null;
+  const[h,m]=S.time.split(':').map(Number);
+  for(let i=0;i<8;i++){const d=new Date(from);d.setDate(d.getDate()+i);d.setHours(h,m,0,0);const t=d.getTime();
+    if(t>now&&S.days[d.getDay()]&&!wakeDone(dkey(d))){best={t,bed:false};break}}
+  if(S.bcode&&S.bed.on){const[bh,bm]=S.bed.time.split(':').map(Number);
+    for(let i=0;i<8;i++){const d=new Date(from);d.setDate(d.getDate()+i);d.setHours(bh,bm,0,0);const bt=d.getTime(),a=bt-PRE;
+      if(a<=now||!S.bed.days[d.getDay()]||bedDone(bt)||S.skipBed===dkey(d))continue;
+      if(!best||a<best.t)best={t:a,bed:true};break}}
+  return best}
 // tonight's bedtime: the bedtime instance within 12h of now, on a chosen day
 function bedInst(now=new Date()){if(!S.bed.on)return null;const[h,m]=S.bed.time.split(':').map(Number);const d=new Date(now);d.setHours(h,m,0,0);
   if(now-d>12*3600e3)d.setDate(d.getDate()+1);else if(d-now>12*3600e3)d.setDate(d.getDate()-1);
@@ -424,7 +434,7 @@ $('#bedTest').addEventListener('click',()=>{if(needQR('bcode','さきによる�
 function tick(){const n=new Date(),t=n.getHours()+':'+pad2(n.getMinutes());
   $('#now').textContent=t;$('#nNow').textContent=t;$('#eNow').textContent=t;
   $('#today').textContent=(n.getMonth()+1)+'月'+n.getDate()+'日('+WD[n.getDay()]+')';
-  const nx=armed?nextAt:nextAlarm(n);$('#nextTxt').textContent=whenTxt(nx);
+  const nx=armed?{t:nextAt,bed:false}:nextAny(n);$('#nextTxt').innerHTML=esc(whenTxt(nx&&nx.t))+(nx&&nx.bed?'<small style="font-size:16px"> おやすみ</small>':'');
   $('#nNext').textContent='アラーム '+whenTxt(nextAt);$('#nWake').textContent=wl?'画面はつけたままにします':'画面が消えないように設定してね';
   $('#eNext').textContent=eveAt?'ねる時間 '+hm(eveAt)+'（'+hm(eveAt-PRE)+'に鳴ります）':'';
   const m=mode(),bt=bedInst();
