@@ -13,10 +13,15 @@ public class AlarmReceiver extends BroadcastReceiver {
         long at = in.getLongExtra("at", System.currentTimeMillis());
         boolean test = in.getBooleanExtra("test", false);
         String sound = in.getStringExtra("sound");
+        long end = in.getLongExtra("end", 0);
         AlarmScheduler.prune(c, at);
-        // 電源が切れていたなどで3時間以上おくれたものは鳴らさない
-        if (System.currentTimeMillis() - at < 3L * 3600_000L) {
-            AlarmNotifier.ring(c, kind, at, test, sound);
+        long now = System.currentTimeMillis();
+        // 電源が切れていたなどで3時間以上おくれたもの、おやすみチェックの終わりをすぎたものは鳴らさない
+        // おうちの人が「おとだけとめる」をしたおやすみアラームは、10分おきの鳴らしなおしもしない
+        boolean late = now - at >= 3L * 3600_000L || (end > 0 && now >= end);
+        boolean muted = "bed".equals(kind) && !test && AlarmNotifier.isMuted(c);
+        if (!late && !muted) {
+            AlarmNotifier.ring(c, kind, at, test, sound, end);
         }
         AlarmScheduler.scheduleNext(c);
     }

@@ -18,6 +18,8 @@ public final class AlarmNotifier {
     static final String ACTION_RING = "io.github.dfground.ohayoalarm.RING";
     static final int NOTIF_ID = 7;
     static final String K_PENDING = "pending";
+    static final String K_MUTED = "bed_muted_at";
+    private static final long MUTE_HOLD = 5L * 3600_000L;   // おやすみ1回ぶん（10分まえ+4時間）より少し長く
     private static final int REQ_RING = 2001;
 
     private AlarmNotifier() {}
@@ -54,9 +56,9 @@ public final class AlarmNotifier {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
     }
 
-    static void ring(Context c, String kind, long at, boolean test, String sound) {
+    static void ring(Context c, String kind, long at, boolean test, String sound, long end) {
         savePending(c, kind, at, test);
-        AlarmService.start(c, kind, at, test, sound);
+        AlarmService.start(c, kind, at, test, sound, end);
         // アプリが前に出ているときは、そのまま画面に知らせる
         if (MainActivity.isResumed() && AlarmPlugin.instance != null) {
             AlarmPlugin.instance.deliverRing(kind, at, test);
@@ -66,7 +68,17 @@ public final class AlarmNotifier {
     static void stop(Context c) {
         AlarmService.stop(c);
         NotificationManagerCompat.from(c).cancel(NOTIF_ID);
-        AlarmScheduler.prefs(c).edit().remove(K_PENDING).apply();
+        AlarmScheduler.prefs(c).edit().remove(K_PENDING).remove(K_MUTED).apply();
+    }
+
+    /** 「おとだけとめる」をした時刻を覚えておく（おやすみアラームの鳴らしなおしを止める） */
+    static void markMuted(Context c) {
+        AlarmScheduler.prefs(c).edit().putLong(K_MUTED, System.currentTimeMillis()).apply();
+    }
+
+    static boolean isMuted(Context c) {
+        long t = AlarmScheduler.prefs(c).getLong(K_MUTED, 0);
+        return t > 0 && System.currentTimeMillis() - t < MUTE_HOLD;
     }
 
     static void savePending(Context c, String kind, long at, boolean test) {

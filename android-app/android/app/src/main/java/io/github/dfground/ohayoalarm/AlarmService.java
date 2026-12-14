@@ -25,12 +25,13 @@ import androidx.core.app.ServiceCompat;
  * 音量ボタンはアラームの音量を変えるだけで、鳴りはじめの音量より下げられないようにする。
  */
 public class AlarmService extends Service {
-    private static final long BED_LENGTH = 60_000L;          // よるは1分で止まる（10分後にまた鳴る）
-    private static final long MAX_LENGTH = 60L * 60_000L;    // 念のため、あさも最長60分で止める
+    private static final long MAX_LENGTH = 30L * 60_000L;   // あさは最長30分で止める
+    private static final long BED_MAX = 30L * 60_000L;      // よるも最長30分（鳴りはじめ＝ねる時間の10分まえから。終わりは end で受けとる）
     private MediaPlayer player;
     private Vibrator vibrator;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int volumeFloor = -1;
+    private String playingKind = null;
 
     private final Runnable guard = new Runnable() {
         @Override public void run() {
@@ -45,9 +46,10 @@ public class AlarmService extends Service {
     };
     private final Runnable stopper = this::stopSelf;
 
-    static void start(Context c, String kind, long at, boolean test, String sound) {
+    static void start(Context c, String kind, long at, boolean test, String sound, long end) {
         Intent i = new Intent(c, AlarmService.class)
-                .putExtra("kind", kind).putExtra("at", at).putExtra("test", test).putExtra("sound", sound);
+                .putExtra("kind", kind).putExtra("at", at).putExtra("test", test).putExtra("sound", sound)
+                .putExtra("end", end);
         try {
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
         } catch (Exception ignored) {}
@@ -64,6 +66,7 @@ public class AlarmService extends Service {
         long at = in != null ? in.getLongExtra("at", System.currentTimeMillis()) : System.currentTimeMillis();
         boolean test = in != null && in.getBooleanExtra("test", false);
         String sound = in != null ? in.getStringExtra("sound") : null;
+        long end = in != null ? in.getLongExtra("end", 0) : 0;
         boolean bed = "bed".equals(kind);
 
         Notification n = buildNotification(kind, at, test, bed);
@@ -74,9 +77,17 @@ public class AlarmService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        // おやすみアラームが鳴っている最中の10分おきの鳴らしなおしは、音をそのまま続ける
+        if (bed && "bed".equals(playingKind) && player != null) return START_NOT_STICKY;
         play("alarm_" + AlarmNotifier.soundName(sound, bed ? "night" : "melody"), !bed);
+        playingKind = kind;
+        long len = MAX_LENGTH;
+        if (bed) {
+            long left = end - System.currentTimeMillis();
+            len = end > 0 && left > 0 ? Math.min(left, BED_MAX) : BED_MAX;
+        }
         handler.removeCallbacks(stopper);
-        handler.postDelayed(stopper, bed ? BED_LENGTH : MAX_LENGTH);
+        handler.postDelayed(stopper, len);
         return START_NOT_STICKY;
     }
 
@@ -135,6 +146,7 @@ public class AlarmService extends Service {
     }
 
     private void release() {
+        playingKind = null;
         handler.removeCallbacks(guard);
         if (player != null) {
             try { player.stop(); } catch (Exception ignored) {}

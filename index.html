@@ -385,7 +385,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 // schedule
 let armed=false,nextAt=null,eveOn=false,eveAt=null,eveSlot=-1,ringing=null,ringTick=null;
-const PRE=600e3,EVERY=600e3,RINGLEN=60e3;const EARLY=30*60e3; // おはよう・おやすみチェックは、設定時刻の30分まえから
+const PRE=600e3,EVERY=600e3,BEDMAX=4*3600e3,RINGMAX=30*60e3; // 音はあさ・よるとも最長30分const EARLY=30*60e3; // おはよう・おやすみチェックは、設定時刻の30分まえから
 const slotOf=(t,now=Date.now())=>now<t-PRE?-1:Math.floor((now-(t-PRE))/EVERY);
 function nextAlarm(from){const[h,m]=S.time.split(':').map(Number);for(let i=0;i<8;i++){const d=new Date(from);d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d>from&&(i===0||S.days[d.getDay()]))return d.getTime()}return null}
 // tonight's bedtime: the bedtime instance within 12h of now, on a chosen day
@@ -429,20 +429,25 @@ function tick(){const n=new Date(),t=n.getHours()+':'+pad2(n.getMinutes());
   if(eveAt){const op=Date.now()>=eveAt-EARLY;$('#earlyBtn').style.display=op?'':'none';$('#eveWait').textContent=op?'':hm(eveAt-EARLY)+'から おやすみチェックできるよ'}
   $('#armBtn').textContent=m==='eve'?'おやすみアラームをセット':m==='late'?'おやすみチェック':'おやすみモードにする';
   $('#skipBed').style.display=m==='night'?'none':'';
-  $('#heroNote').textContent=m==='eve'?'夕方に押して、画面をつけたまま充電器へ。ねる時間は'+hm(bt)+'。その10分まえに鳴るので、ねる時間までにねるへやのQRをよみとろう（'+hm(bt-EARLY)+'からよみとれます）。チェックするまで10分おきに鳴ります。そのまま朝のアラームもセットされます。'
+  $('#heroNote').textContent=m==='eve'?'夕方に押して、画面をつけたまま充電器へ。ねる時間は'+hm(bt)+'。その10分まえに鳴るので、ねる時間までにねるへやのQRをよみとろう（'+hm(bt-EARLY)+'からよみとれます）。チェックするまで鳴りつづけます（さいちょう30分）。そのまま朝のアラームもセットされます。'
     :m==='late'?'おやすみの時間をすぎたよ。ねるへやのQRをよみとろう。そのまま朝のアラームがセットされます。'
     :'ねるまえに押して、画面をつけたまま充電器へ。鳴ったら、はってあるQRをとりにいこう。';
   if(NAT){nativeHero(m,bt);natMissCheck()}
   earlyHero();
-  if(!NAT&&eveOn&&eveAt){const k=slotOf(eveAt);
-    if(Date.now()-eveAt>4*3600e3){eveOn=false;show('#eve',false);
-      if(!bedDone(eveAt)){const rec={id:'b'+Date.now(),type:'bed',date:dkey(new Date(eveAt)),start:eveAt,at:null,diff:null,by:'none'};R.push(rec);save();push(rec.id,{kind:'rec',...rec});render()}
-      if(!ringing)armNight()}
-    else if(k>eveSlot&&!ringing){eveSlot=k;ring('bed',false)}}
+  // 音は最長30分（よるは鳴りはじめ＝ねる時間の10分まえから）。そのあとは音だけ止めて、QRはよみとれるまま
+  if(ringing&&!ringing.muted){const b0=ringing.kind==='bed'&&!ringing.test&&eveAt?eveAt-PRE:ringing.start;
+    if(Date.now()-b0>=RINGMAX){ringing.muted=true;if(NAT)NAT.muteSound().catch(()=>{});else au.pause();
+      $('#muteBtn').textContent='おとを とめています';$('#muteBtn').disabled=true;$('#ringMsg').textContent='おとは30ぷんで とまったよ。QRをよみとってね'}}
+  // おやすみのアラームは、QRをよみとるまで画面が出たまま。ねる時間を4時間すぎたら閉じて「チェックなし」
   if(ringing&&ringing.kind==='bed'){const ev=ringing.test?null:eveAt;
     if(ev){const d=Math.round((Date.now()-ev)/1000);$('#ringEl').textContent=d<0?'あと '+ms(-d):ms(d)+' すぎてるよ';
       $('#ringName').textContent=(S.name?S.name+'、':'')+(d<0?'そろそろねるじかんだよ':'ねるじかんだよ！')}
-    if(!ringing.test&&Date.now()-ringing.start>RINGLEN){silence();ringing=null;au.src=silent;au.play().catch(()=>{});show('#eve',eveOn)}}
+    if(ev&&Date.now()-ev>BEDMAX){silence();ringing=null;if(!NAT){au.src=silent;au.play().catch(()=>{})}}}
+  if(!NAT&&eveOn&&eveAt){const k=slotOf(eveAt);
+    if(Date.now()-eveAt>BEDMAX){eveOn=false;show('#eve',false);
+      if(!bedDone(eveAt)){const rec={id:'b'+Date.now(),type:'bed',date:dkey(new Date(eveAt)),start:eveAt,at:null,diff:null,by:'none'};R.push(rec);save();push(rec.id,{kind:'rec',...rec});render()}
+      if(!ringing)armNight()}
+    else if(k>eveSlot&&!ringing&&Date.now()<eveAt-PRE+RINGMAX){eveSlot=k;ring('bed',false)}}
   if(!NAT&&armed&&nextAt&&!ringing&&Date.now()>=nextAt){if(Date.now()-nextAt<3*3600e3)ring('wake',false);else nextAt=nextAlarm(n)}}
 setInterval(tick,1000);
 
@@ -677,7 +682,8 @@ function earlyWake(){const t=earlyWakeT();if(!t)return;
 $('#nEarly').addEventListener('click',e=>{e.stopPropagation();earlyWake()});
 
 // Android アプリ ---
-// アラームの予定（あさ: 8日分、よる: ねる時間の10分まえから4時間、10分おき）をシステムに渡す
+// アラームの予定（あさ: 8日分、よる: ねる時間の10分まえから30分のあいだ、10分おき）をシステムに渡す
+// よるは1回鳴ったら最長30分鳴りつづける。10分おきの予定は、アプリが止められたときに鳴らしなおすための保険
 let natSched='';const natSeen=new Set();
 function natItems(){const out=[],now=Date.now();if(!NAT||S.off)return out;
   const[h,m]=S.time.split(':').map(Number);
@@ -685,7 +691,7 @@ function natItems(){const out=[],now=Date.now();if(!NAT||S.off)return out;
   if(S.bcode){const[bh,bm]=S.bed.time.split(':').map(Number);
     for(let i=-1;i<8;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(bh,bm,0,0);const t=d.getTime();
       if(!S.bed.days[d.getDay()]||bedDone(t)||S.skipBed===dkey(d))continue;
-      for(let j=-1;j<24;j++){const a=t+j*EVERY;if(a>now)out.push({at:a,kind:'bed',sound:S.bed.sound})}}}
+      const end=t-PRE+RINGMAX;for(let j=-1;t+j*EVERY<end;j++){const a=t+j*EVERY;if(a>now)out.push({at:a,kind:'bed',sound:S.bed.sound,end})}}}
   return out.sort((a,b)=>a.at-b.at)}
 function syncNative(){if(!NAT)return;if(!S.natSince){S.natSince=Date.now();save()}
   const it=natItems(),k=JSON.stringify(it);if(k===natSched)return;natSched=k;
