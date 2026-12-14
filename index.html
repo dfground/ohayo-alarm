@@ -219,6 +219,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
   <div class="num" id="eNow">--:--</div>
   <div id="eNext" style="font-size:20px;font-weight:700"></div>
   <button class="btn go" id="earlyBtn">おやすみチェックする</button>
+  <div id="eveWait" style="font-size:18px;margin:14px 0"></div>
   <div class="sub" style="color:#6f6a98">ねる時間までにチェックできたら金のおつきさま</div>
   <button class="btn ghost" id="eveCancel" style="margin-top:24px;min-height:44px;font-size:14px">まちうけをやめる</button>
 </div>
@@ -384,7 +385,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 // schedule
 let armed=false,nextAt=null,eveOn=false,eveAt=null,eveSlot=-1,ringing=null,ringTick=null;
-const PRE=600e3,EVERY=600e3,RINGLEN=60e3;
+const PRE=600e3,EVERY=600e3,RINGLEN=60e3;const EARLY=30*60e3; // おはよう・おやすみチェックは、設定時刻の30分まえから
 const slotOf=(t,now=Date.now())=>now<t-PRE?-1:Math.floor((now-(t-PRE))/EVERY);
 function nextAlarm(from){const[h,m]=S.time.split(':').map(Number);for(let i=0;i<8;i++){const d=new Date(from);d.setDate(d.getDate()+i);d.setHours(h,m,0,0);if(d>from&&(i===0||S.days[d.getDay()]))return d.getTime()}return null}
 // tonight's bedtime: the bedtime instance within 12h of now, on a chosen day
@@ -425,9 +426,10 @@ function tick(){const n=new Date(),t=n.getHours()+':'+pad2(n.getMinutes());
   $('#nNext').textContent='アラーム '+whenTxt(nextAt);$('#nWake').textContent=wl?'画面はつけたままにします':'画面が消えないように設定してね';
   $('#eNext').textContent=eveAt?'ねる時間 '+hm(eveAt)+'（'+hm(eveAt-PRE)+'に鳴ります）':'';
   const m=mode(),bt=bedInst();
+  if(eveAt){const op=Date.now()>=eveAt-EARLY;$('#earlyBtn').style.display=op?'':'none';$('#eveWait').textContent=op?'':hm(eveAt-EARLY)+'から おやすみチェックできるよ'}
   $('#armBtn').textContent=m==='eve'?'おやすみアラームをセット':m==='late'?'おやすみチェック':'おやすみモードにする';
   $('#skipBed').style.display=m==='night'?'none':'';
-  $('#heroNote').textContent=m==='eve'?'夕方に押して、画面をつけたまま充電器へ。ねる時間は'+hm(bt)+'。その10分まえに鳴るので、ねる時間までにねるへやのQRをよみとろう。チェックするまで10分おきに鳴ります。そのまま朝のアラームもセットされます。'
+  $('#heroNote').textContent=m==='eve'?'夕方に押して、画面をつけたまま充電器へ。ねる時間は'+hm(bt)+'。その10分まえに鳴るので、ねる時間までにねるへやのQRをよみとろう（'+hm(bt-EARLY)+'からよみとれます）。チェックするまで10分おきに鳴ります。そのまま朝のアラームもセットされます。'
     :m==='late'?'おやすみの時間をすぎたよ。ねるへやのQRをよみとろう。そのまま朝のアラームがセットされます。'
     :'ねるまえに押して、画面をつけたまま充電器へ。鳴ったら、はってあるQRをとりにいこう。';
   if(NAT){nativeHero(m,bt);natMissCheck()}
@@ -471,7 +473,8 @@ function finishBed(by){const r=ringing,now=Date.now();
   R.push(rec);save();push(rec.id,{kind:'rec',...rec});
   if(NAT){if(!r)NAT.stopSound().catch(()=>{});nextAt=nextAlarm(new Date())}else{au.src=silent;au.play().catch(()=>{});armNight()}
   render();showResult(rec,diff,before,'bed')}
-const bedScan=v=>{if(v!==S.bcode){smsg('ちがうQRだよ。ねるへやのQRをさがそう');return}closeScan();finishBed('qr')};
+const bedScan=v=>{if(v!==S.bcode){smsg('ちがうQRだよ。ねるへやのQRをさがそう');return}
+  const bt0=bedInst();if(bt0&&Date.now()<bt0-EARLY){smsg('まだはやいよ。'+hm(bt0-EARLY)+'から チェックできるよ');return}closeScan();finishBed('qr')};
 // 音だけ止める: アラームの画面とタイマーはそのまま。QRを読み取ると、いつもどおり止まって記録される
 $('#muteBtn').addEventListener('click',async e=>{e.stopPropagation();if(!ringing||ringing.muted)return;
   if(!(await pinAsk('おとだけとめる'))||!ringing)return;
@@ -658,7 +661,6 @@ $('#bkRestore').addEventListener('click',async()=>{let o;
   fillForm();render();$('#bkText').value='';toast('復元しました（きろく'+n+'件を追加）')});
 
 // アラームより早く起きたとき: アラームの30分まえから「おはようチェック」できる ---
-const EARLY=30*60e3;
 const wakeDone=k=>R.some(r=>!isBed(r)&&r.date===k);
 // いま読み取れる朝のアラーム時刻（30分まえ ~ 鳴る時刻まで、まだ記録がない朝）
 function earlyWakeT(now=Date.now()){if(S.off||ringing)return null;const[h,m]=S.time.split(':').map(Number);const d=new Date(now);d.setHours(h,m,0,0);
@@ -702,10 +704,10 @@ function onNativeRing(o){if(!o||!o.kind||!o.at||natSeen.has(o.at))return;natSeen
 function nativeArm(){const m=mode();if(m==='night'){toast('アラームは時間になると自動で鳴ります');return}
   if(needQR('bcode','さきによるのQRコードを登録してね'))return;eveAt=bedInst();openScan(bedScan)}
 function nativeTest(kind){NAT.testRing({kind,sec:10,sound:kind==='bed'?S.bed.sound:S.sound}).then(()=>toast('10びょうごに鳴ります。画面を消して待ってみてね')).catch(()=>toast('ためしに鳴らせませんでした'))}
-function nativeHero(m,bt){const b=$('#armBtn');b.style.display=m==='night'?'none':'';b.textContent='おやすみチェック';
+function nativeHero(m,bt){const b=$('#armBtn'),op=m==='late'||(m==='eve'&&Date.now()>=bt-EARLY);b.style.display=op?'':'none';b.textContent='おやすみチェック';
   if(S.off)$('#nextTxt').textContent='お休み中';
   $('#heroNote').textContent=S.off?'アラームはお休み中です（「おうちの人へ」でもどせます）'
-    :m==='eve'?'ねる時間は'+hm(bt)+'。'+hm(bt-PRE)+'に鳴ります。ねる時間までに、ねるへやのQRをよみとろう。'
+    :m==='eve'?'ねる時間は'+hm(bt)+'。'+hm(bt-PRE)+'に鳴ります。'+(Date.now()>=bt-EARLY?'ねる時間までに、ねるへやのQRをよみとろう。':hm(bt-EARLY)+'から おやすみチェックできるよ。')
     :m==='late'?'ねる時間をすぎたよ。ねるへやのQRをよみとろう。':'アラームは、画面が消えていても時間になると自動で鳴ります。'}
 const NATROWS=[['notif','通知','アラームの音と画面を出すのに必要'],['fullScreen','ロック画面の上にアラームを出す','ロック中でもアラームの画面が出るように'],
   ['exact','時間ぴったりに鳴らす','おくれずに鳴らすため'],['battery','電池の最適化からはずす','ねているあいだにアプリが止められないように'],['camera','カメラ','QRコードを読み取るのに必要']];
