@@ -52,6 +52,7 @@ public class AlarmPlugin extends Plugin {
                     boolean bed = "bed".equals(o.optString("kind"));
                     c.put("kind", bed ? "bed" : "wake");
                     c.put("sound", AlarmNotifier.soundName(o.optString("sound"), bed ? "night" : "melody"));
+                    if (bed && o.optLong("end") > 0) c.put("end", o.optLong("end"));
                     clean.put(c);
                 } catch (Exception ignored) {}
             }
@@ -78,6 +79,7 @@ public class AlarmPlugin extends Plugin {
     /** 音とふるえだけ止める（アラームの画面はそのまま） */
     @PluginMethod
     public void muteSound(PluginCall call) {
+        AlarmNotifier.markMuted(getContext());
         AlarmService.stop(getContext());
         call.resolve();
     }
