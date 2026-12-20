@@ -93,6 +93,7 @@ input[type=time],input[type=text],input[type=password],select{min-height:48px;bo
 #stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-bottom:18px}
 .stat{background:var(--navy);color:#fff;border-radius:20px;padding:16px 18px}
 .stat .v{font-size:clamp(30px,6vw,40px);line-height:1.1}.stat .l{font-size:14px;opacity:.85}
+.wd{display:inline-block}
 .zukan{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;text-align:center;font-size:12px;line-height:1.35}
 .zukan img,.zukan .q{width:100%;aspect-ratio:1;border-radius:50%;display:block;margin-bottom:4px}
 .zukan .q{display:grid;place-items:center;background:var(--line);color:var(--sub);font:800 clamp(22px,5vw,34px) "M PLUS Rounded 1c",sans-serif}.zukan .q.n{background:#26285a;color:#6f6a98}
@@ -568,8 +569,12 @@ function bestByDay(k){const b={};ofK(k).forEach(r=>{const g=recOk(k,r)?2:r.by===
 // 称号: 記録のある日だけを順に見る（記録のない日・おうちの人が止めた日は数えない）
 // 金の日ごとに1点。STEP[lvl] 点たまると1つ上がる。金をのがした日は点が増えないだけ
 // 金をのがした日が3回つづくと1つ下がり、たまっていた点は0にもどる
-const LVS={wake:['ねぼすけたまご','おめざめひよこ','ぴよぴよランナー','あさかぜことり','あさやけのはねっこ','きらきらフェニックス'],
-  bed:['よふかしこうさぎ','おねむうさぎ','すやすやドリーマー','ほしぞらうさぎ','つきあかりのみみっこ','ふわふわムーンラビット']};
+// 称号名の | は改行してよい単語の切れ目（画面には出さない）
+const LVW={wake:['ねぼすけ|たまご','おめざめ|ひよこ','ぴよぴよ|ランナー','あさかぜ|ことり','あさやけの|はねっこ','きらきら|フェニックス'],
+  bed:['よふかし|こうさぎ','おねむ|うさぎ','すやすや|ドリーマー','ほしぞら|うさぎ','つきあかりの|みみっこ','ふわふわ|ムーン|ラビット']};
+const LVS={wake:LVW.wake.map(n=>n.replace(/\|/g,'')),bed:LVW.bed.map(n=>n.replace(/\|/g,''))};
+// 単語ごとに inline-block にして、切れ目でだけ改行させる（1語が入りきらないときだけ語の中で折れる）
+const tnh=(k,i)=>LVW[k][i].split('|').map(w=>'<span class="wd">'+w+'</span>').join('<wbr>');
 const STEP=[2,3,5,10,20];
 const MISS_DOWN=3;
 function titleState(k){const b=bestByDay(k);let lvl=0,pts=0,run=0,max=0,miss=0,best=0,bestDate='';
@@ -591,14 +596,14 @@ const col=g=>g===2?'var(--gold)':'var(--silver)';
 
 function render(){
   $('#recTitle').textContent=(S.name?S.name+'の':'')+'きろく';
-  const tile=(k,lab)=>{const T=titleState(k),L=LVS[k],li=T.lvl,pr=li<5?Math.round(T.pts/STEP[li]*100):100;
-    return `<div class="stat"><div class="l">${lab}</div><div class="ti"><img src="${timg(k,li)}" alt="" width="56" height="56" onerror="this.style.display='none'"><div class="v" style="font-size:22px;font-weight:900">${L[li]}</div></div><div class="lvbar"><i style="width:${pr}%"></i></div><div class="l" style="margin-top:4px">${li<5?'あと'+T.need+'日 金をとると つぎのしょうごう':'さいこうランク！ このままキープしよう'}${li>0&&T.miss===MISS_DOWN-1?'<br><b style="color:var(--sun)">あと1回のがすと 1つさがるよ</b>':''}</div></div>`};
+  const tile=(k,lab)=>{const T=titleState(k),li=T.lvl,pr=li<5?Math.round(T.pts/STEP[li]*100):100;
+    return `<div class="stat"><div class="l">${lab}</div><div class="ti"><img src="${timg(k,li)}" alt="" width="56" height="56" onerror="this.style.display='none'"><div class="v" style="font-size:22px;font-weight:900">${tnh(k,li)}</div></div><div class="lvbar"><i style="width:${pr}%"></i></div><div class="l" style="margin-top:4px">${li<5?'あと'+T.need+'日 金をとると つぎのしょうごう':'さいこうランク！ このままキープしよう'}${li>0&&T.miss===MISS_DOWN-1?'<br><b style="color:var(--sun)">あと1回のがすと 1つさがるよ</b>':''}</div></div>`};
   $('#stats').innerHTML=tile('wake','あさのしょうごう')+tile('bed','よるのしょうごう')+`
     <div class="stat"><div class="l">あさ れんぞく金スタンプ</div><div class="v num">${streak('wake')}<small style="font-size:18px"> 日</small></div></div>
     <div class="stat"><div class="l">よる れんぞく金のおつきさま</div><div class="v num">${streak('bed')}<small style="font-size:18px"> 日</small></div></div>`;
   // ずかん: いちどでも なった称号だけ見せる。まだのものは画像も名前も出さない
   const zk=k=>{const T=titleState(k);return LVS[k].map((nm,i)=>i<=T.max
-    ?`<div class="${i===T.lvl?'now':''}"><img src="${timg(k,i)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${nm}</div>`
+    ?`<div class="${i===T.lvl?'now':''}"><img src="${timg(k,i)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${tnh(k,i)}</div>`
     :`<div class="lock"><div class="q${k==='bed'?' n':''}" aria-hidden="true">?</div>？？？</div>`).join('')};
   $('#zkW').innerHTML=zk('wake');$('#zkB').innerHTML=zk('bed');
   const tk=dkey(new Date());
