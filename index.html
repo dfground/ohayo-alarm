@@ -24,6 +24,7 @@ button,select,input{font:inherit;font-size:16px;color:inherit}
 .btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .card{background:var(--card);border-radius:22px;padding:20px;box-shadow:0 2px 0 var(--line)}
 .sub{color:var(--sub);font-size:14px}.scroll{overflow-x:auto}
+#histBox{position:relative;overflow-y:auto;overscroll-behavior:contain}#histBox th,#histBox td{white-space:nowrap}#histBox thead th{position:sticky;top:0;background:var(--card);z-index:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -170,7 +171,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
   </div>
   <div class="card" style="margin-top:18px">
     <h3 style="margin:0 0 6px">きろくの一覧</h3>
-    <div class="scroll"><table><thead><tr><th>日付</th><th>しゅるい</th><th>時刻</th><th class="r">タイム</th><th>とめ方</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
+    <div class="scroll" id="histBox"><table><thead><tr><th>日付</th><th>しゅるい</th><th>時刻</th><th class="r">タイム</th><th>とめ方</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
   </div>
   <div class="card" style="margin-top:18px">
     <h3 style="margin:0 0 6px">きろくのバックアップ</h3>
@@ -627,7 +628,14 @@ function render(){
   const hs=R.slice().sort((a,b)=>(b.at||b.start)-(a.at||a.start));
   $('#hist').innerHTML=hs.length?hs.map(r=>`<tr><td>${md(r.date)}</td><td>${isBed(r)?'よる':'あさ'}</td><td class="num">${hm(r.at||r.start)}</td><td class="r num">${isBed(r)?bedTxt(r):r.early?'じぶんで':ms(r.sec)}</td><td>${r.by==='qr'?'QR':r.by==='none'?'-':'おうちの人'}</td><td class="r"><button class="x" data-id="${esc(r.id)}" aria-label="けす">けす</button></td></tr>`).join('')
     :'<tr><td colspan="6" class="empty">まだきろくがありません</td></tr>';
-  tick();syncNative()}
+  histFit(hs);tick();syncNative()}
+// きろくの表は、さいきん1週間ぶんだけ見えるたかさにして、それより前はスクロールで見る
+function histFit(hs){const box=$('#histBox'),wk=pk(dkey(new Date()))-6*864e5;
+  const n=hs.filter(r=>pk(r.date)>=wk).length;box.style.maxHeight='';
+  if(n>=hs.length)return;
+  const rows=box.querySelectorAll('tbody tr');if(!rows.length||!rows[0].offsetHeight)return;
+  const head=box.querySelector('thead').offsetHeight;
+  box.style.maxHeight=(n?rows[n].offsetTop:head+rows[0].offsetHeight*3)+'px'}
 $('#hist').addEventListener('click',async e=>{const b=e.target.closest('.x');if(!b)return;const r=R.find(x=>x.id===b.dataset.id);if(!r)return;
   if(await ask(md(r.date)+' の'+(isBed(r)?'よる':'あさ')+'のきろくをけしますか？')){R=R.filter(x=>x.id!==r.id);
     // けしたよるは「チェックなし」を自動でつけなおさない（直近60日分だけおぼえておく）
