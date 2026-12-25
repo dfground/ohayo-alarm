@@ -24,7 +24,9 @@ button,select,input{font:inherit;font-size:16px;color:inherit}
 .btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .card{background:var(--card);border-radius:22px;padding:20px;box-shadow:0 2px 0 var(--line)}
 .sub{color:var(--sub);font-size:14px}.scroll{overflow-x:auto}
-#histBox{position:relative;overflow-y:auto;overscroll-behavior:contain}#histBox th,#histBox td{white-space:nowrap}#histBox thead th{position:sticky;top:0;background:var(--card);z-index:1}
+#histBox{position:relative;overflow-y:auto;overscroll-behavior:contain}#histBox table{font-size:14px}#histBox th,#histBox td{white-space:nowrap;padding:8px 2px}#histBox .x{min-width:40px;padding:0 4px}
+#histBox .rs{display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:900}
+#histBox .rs.ok{background:var(--gold);color:#3a2300}#histBox .rs.ng{background:var(--line);color:var(--sub)}#histBox .rs.nc{color:var(--sub);font-weight:700}#histBox thead th{position:sticky;top:0;background:var(--card);z-index:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -171,7 +173,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
   </div>
   <div class="card" style="margin-top:18px">
     <h3 style="margin:0 0 6px">きろくの一覧</h3>
-    <div class="scroll" id="histBox"><table><thead><tr><th>日付</th><th>しゅるい</th><th>時刻</th><th class="r">タイム</th><th>とめ方</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
+    <div class="scroll" id="histBox"><table><thead><tr><th>日付</th><th></th><th>時刻</th><th>けっか</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
   </div>
   <div class="card" style="margin-top:18px">
     <h3 style="margin:0 0 6px">きろくのバックアップ</h3>
@@ -626,8 +628,11 @@ function render(){
   for(let d=1;d<=n;d++){const k=y+'-'+pad2(m+1)+'-'+pad2(d),x=by[k],z=bb[k];h+=`<div class="d ${k===tk?'today':''}"><span>${d}</span>${x&&x.g>0?sunIcon(col(x.g)):''}${z&&z.g?moonIcon(col(z.g)):''}</div>`}
   $('#cal').innerHTML=h;
   const hs=R.slice().sort((a,b)=>(b.at||b.start)-(a.at||a.start));
-  $('#hist').innerHTML=hs.length?hs.map(r=>`<tr><td>${md(r.date)}</td><td>${isBed(r)?'よる':'あさ'}</td><td class="num">${hm(r.at||r.start)}</td><td class="r num">${isBed(r)?bedTxt(r):r.early?'じぶんで':ms(r.sec)}</td><td>${r.by==='qr'?'QR':r.by==='none'?'-':'おうちの人'}</td><td class="r"><button class="x" data-id="${esc(r.id)}" aria-label="けす">けす</button></td></tr>`).join('')
-    :'<tr><td colspan="6" class="empty">まだきろくがありません</td></tr>';
+  // けっか: クリア（金）かどうかだけを出す。何分はやい・おそいは出さない
+  const res=r=>{const k=isBed(r)?'bed':'wake';
+    return recOk(k,r)?'<span class="rs ok">クリア</span>':r.by==='parent'?'<span class="rs nc">ノーカン</span>':r.by==='none'?'<span class="rs ng">チェックなし</span>':'<span class="rs ng">ざんねん</span>'};
+  $('#hist').innerHTML=hs.length?hs.map(r=>`<tr><td>${md(r.date)}</td><td>${isBed(r)?'よる':'あさ'}</td><td class="num">${hm(r.at||r.start)}</td><td>${res(r)}</td><td class="r"><button class="x" data-id="${esc(r.id)}" aria-label="けす">けす</button></td></tr>`).join('')
+    :'<tr><td colspan="5" class="empty">まだきろくがありません</td></tr>';
   histFit(hs);tick();syncNative()}
 // きろくの表は、さいきん1週間ぶんだけ見えるたかさにして、それより前はスクロールで見る
 function histFit(hs){const box=$('#histBox'),wk=pk(dkey(new Date()))-6*864e5;
