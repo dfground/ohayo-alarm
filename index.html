@@ -634,8 +634,8 @@ function render(){
   $('#hist').innerHTML=hs.length?hs.map(r=>`<tr><td>${md(r.date)}</td><td>${isBed(r)?'よる':'あさ'}</td><td class="num">${hm(r.at||r.start)}</td><td>${res(r)}</td><td class="r"><button class="x" data-id="${esc(r.id)}" aria-label="けす">けす</button></td></tr>`).join('')
     :'<tr><td colspan="5" class="empty">まだきろくがありません</td></tr>';
   histFit(hs);tick();syncNative()}
-// きろくの表は、さいきん1週間ぶんだけ見えるたかさにして、それより前はスクロールで見る
-function histFit(hs){const box=$('#histBox'),wk=pk(dkey(new Date()))-6*864e5;
+// きろくの表は、さいきん4日ぶん（きょうと前の3日。3日つづけてのがすとレベルが下がるのがわかる）だけ見えるたかさにして、それより前はスクロールで見る
+function histFit(hs){const box=$('#histBox'),wk=pk(dkey(new Date()))-3*864e5;
   const n=hs.filter(r=>pk(r.date)>=wk).length;box.style.maxHeight='';
   if(n>=hs.length)return;
   const rows=box.querySelectorAll('tbody tr');if(!rows.length||!rows[0].offsetHeight)return;
